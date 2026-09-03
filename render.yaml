@@ -1,0 +1,68 @@
+# Render.com Blueprint
+# Deploys: MySQL DB + Flask Backend + React Frontend
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # --- Database ---
+  - type: mysql
+    name: audio-detect-db
+    plan: free
+    databaseName: audio_detect_db
+    ipAllowList: []
+
+  # --- Backend API ---
+  - type: web
+    name: audio-deepfake-api
+    runtime: python
+    plan: free
+    buildCommand: cd backend && pip install -r requirements.txt
+    startCommand: cd backend && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: audio-detect-db
+          property: connectionString
+      - key: DB_HOST
+        fromDatabase:
+          name: audio-detect-db
+          property: internalHost
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        value: root
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: audio_detect_db
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "https://audio-deepfake-frontend.onrender.com"
+      - key: FLASK_ENV
+        value: production
+
+  # --- Frontend ---
+  - type: web
+    name: audio-deepfake-frontend
+    runtime: static
+    plan: free
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: audio-deepfake-api
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+# Note: For static frontend, API calls need CORS enabled on backend
+# Update backend/config.py or app.py to allow your Render frontend URL
