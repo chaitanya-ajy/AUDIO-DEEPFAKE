@@ -19,10 +19,15 @@ class Config:
     DB_NAME = os.environ.get("DB_NAME", "audio_detect_db")
 
     DATABASE_URL = os.environ.get("DATABASE_URL")
+    # Use SQLite locally if no DATABASE_URL is set, otherwise use MySQL
     SQLALCHEMY_DATABASE_URI = DATABASE_URL or (
-        "mysql+pymysql://"
-        f"{quote_plus(DB_USER)}:{quote_plus(DB_PASSWORD)}@"
-        f"{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        f"sqlite:///{DEFAULT_SQLITE_PATH}"
+        if os.environ.get("USE_SQLITE", "true").lower() in ("true", "1", "yes")
+        else (
+            "mysql+pymysql://"
+            f"{quote_plus(DB_USER)}:{quote_plus(DB_PASSWORD)}@"
+            f"{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        )
     )
     DEFAULT_SQLITE_PATH = DEFAULT_SQLITE_PATH
     SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"check_same_thread": False}} if SQLALCHEMY_DATABASE_URI.startswith("sqlite") else {}
