@@ -1,0 +1,24 @@
+# Core
+fastapi[standard]>=0.115.0
+uvicorn>=0.32.0
+sqlalchemy>=2.0.35
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart>=0.0.17
+PyMySQL==1.1.1
+python-dotenv==1.0.1
+
+# ML / Audio
+onnxruntime>=1.20.0
+librosa==0.10.2.post1
+numpy==2.1.3
+soundfile==0.12.1
+torch>=2.0.0
+safetensors>=0.4.0
+
+# Services
+reportlab>=4.0.0
+redis>=5.0.0
+
+# Email
+aiosmtplib>=3.0.0

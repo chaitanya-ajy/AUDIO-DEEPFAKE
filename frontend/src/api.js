@@ -1,0 +1,406 @@
+const API_URL = import.meta.env.VITE_API_URL || ''
+
+function getToken() {
+  return localStorage.getItem('token')
+}
+
+function authHeaders() {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function parseResponse(res) {
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const message =
+      data.error ||
+      data.errors?.form ||
+      Object.values(data.errors || {})[0] ||
+      'Something went wrong. Please try again.'
+    throw new Error(message)
+  }
+  return data
+}
+
+export async function registerUser({ name, email, password }) {
+  const res = await fetch(`${API_URL}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password }),
+  })
+  const data = await parseResponse(res)
+  if (data.token) localStorage.setItem('token', data.token)
+  return data
+}
+
+export async function loginUser({ email, password }) {
+  const res = await fetch(`${API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const data = await parseResponse(res)
+  if (data.token) localStorage.setItem('token', data.token)
+  return data
+}
+
+export function logout() {
+  localStorage.removeItem('token')
+}
+
+export function isLoggedIn() {
+  return Boolean(getToken())
+}
+
+export async function analyzeAudio(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const res = await fetch(`${API_URL}/api/detect`, {
+    method: 'POST',
+    headers: { ...authHeaders() },
+    body: formData,
+  })
+  return parseResponse(res)
+}
+
+export async function fetchHistory() {
+  const res = await fetch(`${API_URL}/api/history`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+// New API functions for enhanced features
+
+export async function getAnalyticsOverview(days = 30) {
+  const res = await fetch(`${API_URL}/api/analytics/overview?days=${days}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getAnalyticsDetections(days = 30, limit = 100, offset = 0, prediction = null) {
+  let url = `${API_URL}/api/analytics/detections?days=${days}&limit=${limit}&offset=${offset}`
+  if (prediction) url += `&prediction=${prediction}`
+  const res = await fetch(url, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getAnalyticsStatsSummary() {
+  const res = await fetch(`${API_URL}/api/analytics/stats/summary`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getAnalyticsConfidenceDistribution(bins = 10) {
+  const res = await fetch(`${API_URL}/api/analytics/confidence-distribution?bins=${bins}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getTeamStats() {
+  const res = await fetch(`${API_URL}/api/analytics/team/stats`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function submitFeedback(detectionId, data) {
+  const res = await fetch(`${API_URL}/api/feedback/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({
+      detection_id: detectionId,
+      is_correct: data.isCorrect,
+      correct_label: data.correctLabel,
+      comment: data.comment,
+      agreement_type: data.agreementType
+    }),
+  })
+  return parseResponse(res)
+}
+
+export async function getFeedbackForDetection(detectionId) {
+  const res = await fetch(`${API_URL}/api/feedback/detection/${detectionId}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getUserFeedback(limit = 50, offset = 0) {
+  let url = `${API_URL}/api/feedback/user?limit=${limit}&offset=${offset}`
+  const res = await fetch(url, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getFeedbackStats() {
+  const res = await fetch(`${API_URL}/api/feedback/stats`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function createDispute(detectionId, data) {
+  const res = await fetch(`${API_URL}/api/disputes/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({
+      detection_id: detectionId,
+      reason: data.reason,
+      description: data.description,
+      suggested_label: data.suggestedLabel,
+      evidence_url: data.evidenceUrl
+    }),
+  })
+  return parseResponse(res)
+}
+
+export async function listDisputes(status = null, limit = 50, offset = 0) {
+  let url = `${API_URL}/api/disputes/?limit=${limit}&offset=${offset}`
+  if (status) url += `&status=${status}`
+  const res = await fetch(url, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getDispute(disputeId) {
+  const res = await fetch(`${API_URL}/api/disputes/${disputeId}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function reviewDispute(disputeId, data) {
+  const res = await fetch(`${API_URL}/api/disputes/${disputeId}/review`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({
+      status: data.status,
+      review_notes: data.reviewNotes
+    }),
+  })
+  return parseResponse(res)
+}
+
+export async function createShare(detectionId, data) {
+  const res = await fetch(`${API_URL}/api/shares/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({
+      detection_id: detectionId,
+      title: data.title,
+      is_public: data.isPublic,
+      include_audio: data.includeAudio,
+      expires_days: data.expiresDays
+    }),
+  })
+  return parseResponse(res)
+}
+
+export async function listShares(isActive = null, limit = 50, offset = 0) {
+  let url = `${API_URL}/api/shares/?limit=${limit}&offset=${offset}`
+  if (isActive !== null) url += `&is_active=${isActive}`
+  const res = await fetch(url, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function deleteShare(shareId) {
+  const res = await fetch(`${API_URL}/api/shares/${shareId}`, {
+    method: 'DELETE',
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function testAPIKey(keyId) {
+  const res = await fetch(`${API_URL}/api/api-keys/${keyId}/test`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function createTeam(data) {
+  const res = await fetch(`${API_URL}/api/teams/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data),
+  })
+  return parseResponse(res)
+}
+
+export async function getTeam(teamId, includeMembers = false) {
+  const res = await fetch(`${API_URL}/api/teams/${teamId}?include_members=${includeMembers}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function updateTeam(teamId, data) {
+  const res = await fetch(`${API_URL}/api/teams/${teamId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data),
+  })
+  return parseResponse(res)
+}
+
+export async function deleteTeam(teamId) {
+  const res = await fetch(`${API_URL}/api/teams/${teamId}`, {
+    method: 'DELETE',
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function listTeamMembers(teamId) {
+  const res = await fetch(`${API_URL}/api/teams/${teamId}/members`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function inviteMember(teamId, data) {
+  const res = await fetch(`${API_URL}/api/teams/${teamId}/invite`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data),
+  })
+  return parseResponse(res)
+}
+
+export async function getProfile() {
+  const res = await fetch(`${API_URL}/api/settings/me`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function updateProfile(data) {
+  const res = await fetch(`${API_URL}/api/settings/me`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data),
+  })
+  return parseResponse(res)
+}
+
+export async function changePassword(data) {
+  const res = await fetch(`${API_URL}/api/settings/password`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data),
+  })
+  return parseResponse(res)
+}
+
+export async function verifyEmail(token) {
+  const res = await fetch(`${API_URL}/api/settings/verify-email`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ token }),
+  })
+  return parseResponse(res)
+}
+
+export async function resendVerificationEmail(email) {
+  const res = await fetch(`${API_URL}/api/settings/resend-verification`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ email }),
+  })
+  return parseResponse(res)
+}
+
+export async function forgotPassword(email) {
+  const res = await fetch(`${API_URL}/api/settings/forgot-password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ email }),
+  })
+  return parseResponse(res)
+}
+
+export async function resetPassword(token, newPassword) {
+  const res = await fetch(`${API_URL}/api/settings/reset-password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  })
+  return parseResponse(res)
+}
+
+export async function deleteAccount(password) {
+  const res = await fetch(`${API_URL}/api/settings/me`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ password }),
+  })
+  return parseResponse(res)
+}
+
+export async function getSpectrogram(detectionId) {
+  const res = await fetch(`${API_URL}/api/spectrogram/${detectionId}`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function regenerateSpectrogram(detectionId) {
+  const res = await fetch(`${API_URL}/api/spectrogram/regenerate/${detectionId}`, {
+    method: 'POST',
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}

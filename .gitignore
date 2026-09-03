@@ -1,0 +1,30 @@
+# Node / frontend
+node_modules/
+dist/
+frontend/.env
+frontend/.npm-cache/
+
+# Python / backend
+backend/venv/
+backend/.venv/
+backend/.venv-runtime/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/.env
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/ml/model.pkl
+backend/ml/wav2vec_anti_deepfake/
+backend/instance/
+backend/reports/
+backend/audio_detect_db.sqlite3
+backend/backend.log
+backend/.cache/
+
+# OS
+.DS_Store
+
+# Claude Code
+.claude/
+
