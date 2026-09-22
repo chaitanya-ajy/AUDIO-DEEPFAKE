@@ -1,0 +1,13 @@
+
+> audio-deepfake-detector@2.0.0 dev
+> vite
+
+
+  VITE v5.4.21  ready in 334 ms
+
+  ➜  Local:   http://localhost:5176/
+  ➜  Network: use --host to expose
+10:39:56 AM [vite] hmr update /src/pages/Detect.jsx, /src/pages/Result.jsx, /src/pages/Settings.jsx, /src/pages/Dashboard.jsx, /src/pages/Login.jsx, /src/pages/ForgotPassword.jsx, /src/pages/Register.jsx, /src/pages/ResetPassword.jsx, /src/pages/VerifyEmail.jsx, /src/components/Navbar.jsx, /src/components/FeedbackModal.jsx, /src/components/ShareModal.jsx
+10:40:02 AM [vite] hmr update /src/pages/Detect.jsx, /src/pages/Result.jsx, /src/pages/Settings.jsx, /src/pages/Dashboard.jsx, /src/pages/Login.jsx, /src/pages/ForgotPassword.jsx, /src/pages/Register.jsx, /src/pages/ResetPassword.jsx, /src/pages/VerifyEmail.jsx, /src/components/Navbar.jsx, /src/components/FeedbackModal.jsx, /src/components/ShareModal.jsx
+10:40:12 AM [vite] hmr update /src/components/FeedbackModal.jsx
+10:40:23 AM [vite] hmr update /src/components/FeedbackModal.jsx

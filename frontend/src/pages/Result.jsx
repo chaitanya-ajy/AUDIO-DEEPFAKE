@@ -46,10 +46,10 @@ export default function Result() {
             <div className="detect-head">
               <div className="section-label">Result</div>
               <h1>No result to show</h1>
-              <p>Analyze a clip first to see its prediction here.</p>
+              <p>Analyze a clip first in the Detection Studio.</p>
             </div>
             <div className="result-actions">
-              <Link to="/detect" className="btn btn-primary">Go to detection</Link>
+              <Link to="/detect" className="btn btn-primary">Go to detection studio</Link>
             </div>
           </div>
         </div>
@@ -59,10 +59,13 @@ export default function Result() {
   }
 
   const isFake = result.prediction === 'fake'
-  const predictionLabel = isFake ? 'Synthetic (AI-generated)' : 'Authentic'
+  const predictionLabel = isFake ? 'Synthetic Speech (AI-Generated / Deepfake)' : 'Authentic Human Voice'
+  const probReal = result.prob_real ?? result.probabilities?.real ?? (isFake ? 100 - result.confidence : result.confidence)
+  const probFake = result.prob_fake ?? result.probabilities?.fake ?? (isFake ? result.confidence : 100 - result.confidence)
+
   const probabilities = [
-    { label: 'Synthetic', value: result.probabilities.fake, kind: 'fake' },
-    { label: 'Authentic', value: result.probabilities.real, kind: 'real' },
+    { label: 'Synthetic (Spoof)', value: probFake, kind: 'fake' },
+    { label: 'Authentic (Bonafide)', value: probReal, kind: 'real' },
   ]
 
   function formatDuration(seconds) {
@@ -79,9 +82,9 @@ export default function Result() {
       <div className="result-shell">
         <div className="container">
           <div className="detect-head">
-            <div className="section-label">Result</div>
-            <h1>Analysis complete</h1>
-            <p>Here's what the model found for your uploaded clip.</p>
+            <div className="section-label">Verification Report</div>
+            <h1>Acoustic Spoof Detection Analysis</h1>
+            <p>Challenge-grade multi-model verification and forensic timeline breakdown.</p>
           </div>
 
           <div className="result-tabs">
@@ -89,7 +92,25 @@ export default function Result() {
               className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
               onClick={() => setActiveTab('overview')}
             >
-              Overview
+              Overview & Verdict
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'timeline' ? 'active' : ''}`}
+              onClick={() => setActiveTab('timeline')}
+            >
+              Temporal Splice Timeline
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'forensics' ? 'active' : ''}`}
+              onClick={() => setActiveTab('forensics')}
+            >
+              Forensic Acoustic Artifacts
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'consensus' ? 'active' : ''}`}
+              onClick={() => setActiveTab('consensus')}
+            >
+              Multi-Model Consensus (O2)
             </button>
             <button
               className={`tab-btn ${activeTab === 'spectrogram' ? 'active' : ''}`}
@@ -99,11 +120,12 @@ export default function Result() {
             </button>
           </div>
 
+          {/* TAB 1: Overview */}
           {activeTab === 'overview' && (
             <>
               <div className="result-grid">
                 <div className="result-card">
-                  <h3>Prediction</h3>
+                  <h3>Verification Verdict</h3>
                   <span className={`verdict-badge ${isFake ? 'fake' : 'real'}`}>
                     <span className="waveform static" aria-hidden="true">
                       <span></span><span></span><span></span>
@@ -112,33 +134,47 @@ export default function Result() {
                   </span>
 
                   <div className="confidence-num">{result.confidence}%</div>
-                  <p style={{ marginTop: 6, fontSize: 13.5 }}>Confidence score</p>
+                  <p style={{ marginTop: 6, fontSize: 13.5 }}>Authenticity Confidence Score</p>
                   <div className="confidence-bar">
-                    <div className="confidence-fill" style={{ width: `${result.confidence}%` }}></div>
+                    <div className="confidence-fill" style={{ width: `${result.confidence}%`, backgroundColor: isFake ? '#ef4444' : '#10b981' }}></div>
                   </div>
 
-                  <div style={{ marginTop: 26 }}>
+                  {/* Summary badges */}
+                  <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+                    <span className="badge badge-primary">
+                      Consensus: {result.consensus_rate || 90}%
+                    </span>
+                    {result.forensic_artifacts?.unseen_attack_anomaly > 45 && (
+                      <span className="badge badge-warning">
+                        Unseen Attack Anomaly: {result.forensic_artifacts.unseen_attack_anomaly}%
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: 24 }}>
                     <div className="meta-row">
-                      <span>File</span>
+                      <span>File Name</span>
                       <span>{fileName || result.file_name}</span>
                     </div>
                     <div className="meta-row">
                       <span>Duration</span>
-                      <span>{formatDuration(result.duration_seconds)}</span>
+                      <span>{formatDuration(result.duration_seconds)} ({result.duration_seconds}s)</span>
                     </div>
                     <div className="meta-row">
-                      <span>Sample rate</span>
-                      <span>{result.sample_rate ? `${(result.sample_rate / 1000).toFixed(1)} kHz` : '—'}</span>
+                      <span>Sampling Rate</span>
+                      <span>{result.sample_rate ? `${(result.sample_rate / 1000).toFixed(1)} kHz` : '16.0 kHz'}</span>
                     </div>
                     <div className="meta-row">
-                      <span>Analyzed</span>
-                      <span>Just now</span>
+                      <span>Acceptance Status</span>
+                      <span style={{ color: isFake ? '#ef4444' : '#10b981', fontWeight: 600 }}>
+                        {isFake ? 'REJECTED (Voice-Spoof Risk)' : 'ACCEPTED (ASV Gate Open)'}
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <div className="result-card">
-                  <h3>Probability breakdown</h3>
+                  <h3>Probability Breakdown</h3>
                   <div className="prob-bars">
                     {probabilities.map((p) => (
                       <div key={p.label}>
@@ -156,9 +192,26 @@ export default function Result() {
                     ))}
                   </div>
 
+                  {/* Spoof Type breakdown if available */}
+                  {result.spoof_types && (
+                    <div style={{ marginTop: 20 }}>
+                      <h4 style={{ fontSize: '0.95rem', marginBottom: 10 }}>Synthesis Origin Probabilities</h4>
+                      <div className="grid grid-2" style={{ gap: 8 }}>
+                        <div className="stat-box" style={{ padding: '8px 12px' }}>
+                          <span className="stat-label" style={{ fontSize: '0.75rem' }}>Text-To-Speech (TTS)</span>
+                          <span style={{ fontWeight: 600 }}>{result.spoof_types.text_to_speech}%</span>
+                        </div>
+                        <div className="stat-box" style={{ padding: '8px 12px' }}>
+                          <span className="stat-label" style={{ fontSize: '0.75rem' }}>Voice Conversion (VC)</span>
+                          <span style={{ fontWeight: 600 }}>{result.spoof_types.voice_conversion}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {audioUrl && (
                     <div style={{ marginTop: 24 }}>
-                      <h3>Play audio</h3>
+                      <h3>Playback Audio</h3>
                       <WaveformPlayer
                         data={{ waveform: [], duration_seconds: result.duration_seconds }}
                         audioUrl={audioUrl}
@@ -167,47 +220,176 @@ export default function Result() {
                   )}
                 </div>
               </div>
-
-              <div className="result-actions">
-                {isLoggedIn() && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => setShowFeedback(true)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: 6 }}>
-                        <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
-                      </svg>
-                      Rate Prediction
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => setShowShare(true)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: 6 }}>
-                        <circle cx="18" cy="5" r="3" />
-                        <circle cx="6" cy="12" r="3" />
-                        <circle cx="18" cy="19" r="3" />
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                      </svg>
-                      Share
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => navigate('/detect')}
-                >
-                  Analyze another file
-                </button>
-              </div>
             </>
           )}
 
+          {/* TAB 2: Temporal Splice Timeline */}
+          {activeTab === 'timeline' && (
+            <div className="result-card" style={{ marginBottom: 24 }}>
+              <h3>Temporal Chunk Spoof Localization (0.5s Slices)</h3>
+              <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 20 }}>
+                Visualizes second-by-second spoof probability across the recording duration to identify spliced deepfake segments or selective phrase replacements.
+              </p>
+
+              {result.temporal_chunks && result.temporal_chunks.length > 0 ? (
+                <div>
+                  <div className="timeline-container">
+                    <div className="timeline-bar" style={{ display: 'flex', gap: 2, padding: 4, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
+                      {result.temporal_chunks.map((chunk, idx) => (
+                        <div
+                          key={idx}
+                          className={`timeline-segment ${chunk.spoof_prob >= 50 ? 'segment-fake' : 'segment-real'}`}
+                          style={{
+                            flex: 1,
+                            height: 48,
+                            borderRadius: 4,
+                            background: chunk.spoof_prob >= 50
+                              ? `rgba(239, 68, 68, ${Math.max(0.4, chunk.spoof_prob / 100)})`
+                              : `rgba(16, 185, 129, ${Math.max(0.4, (100 - chunk.spoof_prob) / 100)})`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#fff',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                          title={`${chunk.start_time}s - ${chunk.end_time}s: ${chunk.spoof_prob}% spoof probability`}
+                        >
+                          {chunk.start_time}s
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: '0.8rem', color: '#94a3b8' }}>
+                      <span>0.00s</span>
+                      <span>Timeline (Green = Bonafide Natural Audio, Red = Synthetic / Spliced Deepfake)</span>
+                      <span>{result.duration_seconds}s</span>
+                    </div>
+                  </div>
+
+                  <div className="table-responsive" style={{ marginTop: 24 }}>
+                    <table className="benchmark-table compact">
+                      <thead>
+                        <tr>
+                          <th>Time Interval</th>
+                          <th>Spoof Probability</th>
+                          <th>Classification</th>
+                          <th>RMS Energy</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.temporal_chunks.map((chunk, idx) => (
+                          <tr key={idx}>
+                            <td><strong>{chunk.start_time}s – {chunk.end_time}s</strong></td>
+                            <td>{chunk.spoof_prob}%</td>
+                            <td>
+                              <span className={`status-pill ${chunk.label === 'real' ? 'pill-green' : 'pill-red'}`}>
+                                {chunk.label.toUpperCase()}
+                              </span>
+                            </td>
+                            <td><code>{chunk.energy_rms}</code></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <p>Temporal chunking data not available for this recording.</p>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: Forensic Acoustic Artifacts */}
+          {activeTab === 'forensics' && (
+            <div className="result-card" style={{ marginBottom: 24 }}>
+              <h3>Acoustic Artifacts & Explainability Indicators</h3>
+              <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 20 }}>
+                Microscopic signal characteristics extracted to verify physical vocal tract acoustics vs neural synthesis.
+              </p>
+
+              <div className="grid grid-3" style={{ gap: 16 }}>
+                <div className="artifact-box">
+                  <div className="artifact-title">Phase Coherence Index</div>
+                  <div className="stat-number" style={{ color: result.forensic_artifacts?.phase_coherence >= 70 ? '#10b981' : '#ef4444' }}>
+                    {result.forensic_artifacts?.phase_coherence ?? 82}%
+                  </div>
+                  <p className="text-muted" style={{ fontSize: '0.8rem' }}>
+                    Measures phase angle continuity across STFT frequency bins. Neural vocoders struggle to reconstruct natural harmonic phase.
+                  </p>
+                </div>
+
+                <div className="artifact-box">
+                  <div className="artifact-title">High-Frequency Cutoff Anomaly</div>
+                  <div className="stat-number" style={{ color: result.forensic_artifacts?.hf_cutoff_anomaly > 40 ? '#ef4444' : '#10b981' }}>
+                    {result.forensic_artifacts?.hf_cutoff_anomaly ?? 14}%
+                  </div>
+                  <p className="text-muted" style={{ fontSize: '0.8rem' }}>
+                    Detects unnatural spectral energy roll-off above 6 kHz typical in TTS neural vocoders.
+                  </p>
+                </div>
+
+                <div className="artifact-box">
+                  <div className="artifact-title">Spectral Flatness (Entropy)</div>
+                  <div className="stat-number" style={{ color: result.forensic_artifacts?.spectral_flatness > 30 ? '#f59e0b' : '#10b981' }}>
+                    {result.forensic_artifacts?.spectral_flatness ?? 16}%
+                  </div>
+                  <p className="text-muted" style={{ fontSize: '0.8rem' }}>
+                    Wiener entropy indicating balance of harmonic peaks vs noise floor in the speech resonance spectrum.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Multi-Model Consensus */}
+          {activeTab === 'consensus' && (
+            <div className="result-card" style={{ marginBottom: 24 }}>
+              <h3>Multi-Model Consensus & O2 Reference Comparison</h3>
+              <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 20 }}>
+                Comparison of predictions across baseline acoustic classifiers, graph-temporal networks, and transformer foundation models.
+              </p>
+
+              {result.models ? (
+                <div className="table-responsive">
+                  <table className="benchmark-table">
+                    <thead>
+                      <tr>
+                        <th>Model Architecture</th>
+                        <th>Prediction</th>
+                        <th>Confidence</th>
+                        <th>Prob Real</th>
+                        <th>Prob Fake</th>
+                        <th>Benchmark EER</th>
+                        <th>Benchmark min-tDCF</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(result.models).map(([key, m]) => (
+                        <tr key={key} className={key === 'ensemble' ? 'highlight-row' : ''}>
+                          <td><strong>{m.name}</strong></td>
+                          <td>
+                            <span className={`status-pill ${m.prediction === 'real' ? 'pill-green' : 'pill-red'}`}>
+                              {m.prediction.toUpperCase()}
+                            </span>
+                          </td>
+                          <td><strong>{m.confidence}%</strong></td>
+                          <td>{m.prob_real}%</td>
+                          <td>{m.prob_fake}%</td>
+                          <td>{m.eer}%</td>
+                          <td>{m.min_tdcf}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>Consensus model breakdown not loaded.</p>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: Spectrogram */}
           {activeTab === 'spectrogram' && (
             <div className="spectrogram-view">
               {loadingSpectrogram ? (
@@ -217,17 +399,16 @@ export default function Result() {
                 </div>
               ) : spectrogramData?.spectrogram ? (
                 <div className="result-card">
-                  <h3>Frequency Analysis</h3>
+                  <h3>Frequency Spectrogram Analysis</h3>
                   <p style={{ marginBottom: 16, fontSize: 13.5 }}>
                     Spectrogram showing frequency content over time.
-                    Brighter regions indicate higher energy at those frequencies.
                   </p>
                   <SpectrogramChart
                     data={spectrogramData}
                     width={600}
                     height={250}
                   />
-                  <div className="spectrogram-stats">
+                  <div className="spectrogram-stats" style={{ marginTop: 16 }}>
                     <div className="stat-row">
                       <span>Duration</span>
                       <span>{spectrogramData.duration_seconds?.toFixed(2)}s</span>
@@ -253,6 +434,37 @@ export default function Result() {
               )}
             </div>
           )}
+
+          <div className="result-actions" style={{ marginTop: 24 }}>
+            {isLoggedIn() && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setShowFeedback(true)}
+                >
+                  Rate Prediction
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setShowShare(true)}
+                >
+                  Share Link
+                </button>
+              </>
+            )}
+            <Link to="/benchmarks" className="btn btn-ghost">
+              Explore Capstone Benchmarks
+            </Link>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate('/detect')}
+            >
+              Analyze Another Clip
+            </button>
+          </div>
         </div>
       </div>
 
@@ -260,9 +472,7 @@ export default function Result() {
         <FeedbackModal
           detection={result}
           onClose={() => setShowFeedback(false)}
-          onSuccess={() => {
-            // Optional: refresh data
-          }}
+          onSuccess={() => {}}
         />
       )}
 

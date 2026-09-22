@@ -12,14 +12,24 @@ export default function FeedbackModal({ detection, onClose, onSuccess }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (isCorrect === null) return
+    if (!detection?.id) {
+      setError('Detection ID is missing. Please refresh and try again.')
+      return
+    }
+
     setSubmitting(true)
     setError(null)
+
+    const finalCorrectLabel = isCorrect
+      ? null
+      : correctLabel || (detection?.prediction === 'fake' ? 'real' : 'fake')
 
     try {
       await submitFeedback(detection.id, {
         isCorrect,
-        correctLabel: isCorrect ? null : correctLabel,
-        comment: comment || null,
+        correctLabel: finalCorrectLabel,
+        comment: comment?.trim() || null,
         agreementType
       })
       setSuccess(true)
@@ -28,7 +38,7 @@ export default function FeedbackModal({ detection, onClose, onSuccess }) {
         onClose()
       }, 1500)
     } catch (err) {
-      setError(err.message)
+      setError(err.message || 'Failed to submit feedback. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -81,7 +91,10 @@ export default function FeedbackModal({ detection, onClose, onSuccess }) {
               <button
                 type="button"
                 className={`feedback-btn correct ${isCorrect === true ? 'selected' : ''}`}
-                onClick={() => setIsCorrect(true)}
+                onClick={() => {
+                  setIsCorrect(true)
+                  setCorrectLabel('')
+                }}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="20 6 9 17 4 12" />
@@ -91,7 +104,12 @@ export default function FeedbackModal({ detection, onClose, onSuccess }) {
               <button
                 type="button"
                 className={`feedback-btn incorrect ${isCorrect === false ? 'selected' : ''}`}
-                onClick={() => setIsCorrect(false)}
+                onClick={() => {
+                  setIsCorrect(false)
+                  if (!correctLabel) {
+                    setCorrectLabel(detection?.prediction === 'fake' ? 'real' : 'fake')
+                  }
+                }}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18" />

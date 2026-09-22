@@ -12,12 +12,25 @@ function authHeaders() {
 async function parseResponse(res) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const message =
-      data.error ||
-      data.errors?.form ||
-      Object.values(data.errors || {})[0] ||
-      'Something went wrong. Please try again.'
-    throw new Error(message)
+    let message = ''
+    if (typeof data.detail === 'string') {
+      message = data.detail
+    } else if (data.detail && typeof data.detail === 'object') {
+      if (data.detail.error) {
+        message = data.detail.error
+      } else if (Array.isArray(data.detail)) {
+        message = data.detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(', ')
+      }
+    } else if (data.error) {
+      message = data.error
+    } else if (data.errors?.form) {
+      message = data.errors.form
+    } else if (data.errors && typeof data.errors === 'object') {
+      message = Object.values(data.errors)[0]
+    } else if (data.message) {
+      message = data.message
+    }
+    throw new Error(message || 'Something went wrong. Please try again.')
   }
   return data
 }
@@ -118,11 +131,11 @@ export async function submitFeedback(detectionId, data) {
       ...authHeaders()
     },
     body: JSON.stringify({
-      detection_id: detectionId,
-      is_correct: data.isCorrect,
-      correct_label: data.correctLabel,
-      comment: data.comment,
-      agreement_type: data.agreementType
+      detection_id: Number(detectionId),
+      is_correct: Boolean(data.isCorrect),
+      correct_label: data.correctLabel || null,
+      comment: data.comment || null,
+      agreement_type: data.agreementType || 'rating'
     }),
   })
   return parseResponse(res)
@@ -401,6 +414,60 @@ export async function regenerateSpectrogram(detectionId) {
   const res = await fetch(`${API_URL}/api/spectrogram/regenerate/${detectionId}`, {
     method: 'POST',
     headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+// ==========================================
+// Capstone Benchmarking & Forensics APIs (O2, O3, O5)
+// ==========================================
+
+export async function getBenchmarkModels() {
+  const res = await fetch(`${API_URL}/api/benchmark/models`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getBenchmarkGeneralisation() {
+  const res = await fetch(`${API_URL}/api/benchmark/generalisation`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function getBenchmarkBoundaryStress() {
+  const res = await fetch(`${API_URL}/api/benchmark/boundary-stress`, {
+    headers: { ...authHeaders() },
+  })
+  return parseResponse(res)
+}
+
+export async function evaluateAudioAcrossModels(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const res = await fetch(`${API_URL}/api/benchmark/evaluate-audio`, {
+    method: 'POST',
+    headers: { ...authHeaders() },
+    body: formData,
+  })
+  return parseResponse(res)
+}
+
+export async function computeCustomMetrics(bonafideScores, spoofScores, pSpoof = 0.05, pTar = 0.95) {
+  const res = await fetch(`${API_URL}/api/benchmark/compute-metrics`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+    },
+    body: JSON.stringify({
+      bonafide_scores: bonafideScores,
+      spoof_scores: spoofScores,
+      p_spoof: pSpoof,
+      p_tar: pTar,
+    }),
   })
   return parseResponse(res)
 }

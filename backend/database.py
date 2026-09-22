@@ -7,10 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 from config import Config
 
-database_uri = os.environ.get("SQLALCHEMY_DATABASE_URI")
-if not database_uri:
-    database_uri = f"sqlite:///{Config.DEFAULT_SQLITE_PATH}"
-    os.makedirs(os.path.dirname(Config.DEFAULT_SQLITE_PATH), exist_ok=True)
+database_uri = os.environ.get("SQLALCHEMY_DATABASE_URI") or Config.SQLALCHEMY_DATABASE_URI
 
 url = make_url(database_uri)
 connect_args = {"check_same_thread": False} if url.drivername.startswith("sqlite") else {}

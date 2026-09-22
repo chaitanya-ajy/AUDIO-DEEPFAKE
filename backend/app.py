@@ -15,6 +15,7 @@ from routes.api_keys import api_keys_bp
 from routes.teams import teams_bp
 from routes.settings import settings_bp
 from routes.spectrogram import spectrogram_bp
+from routes.benchmark import benchmark_bp
 from middleware.rate_limit import RateLimitMiddleware
 
 logging.basicConfig(
@@ -27,9 +28,9 @@ logger = logging.getLogger(__name__)
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Veritone Audio Deepfake Detection API",
-    description="Comprehensive API for audio deepfake detection and analysis",
-    version="2.0.0",
+    title="Veritone Audio Deepfake & Voice-Spoofing Detection API",
+    description="Comprehensive verification API, benchmark models, unseen attack generalization evaluation, and challenge metrics (EER, min-tDCF)",
+    version="2.1.0",
 )
 
 # Allow all localhost origins to handle any port Vite might spin up on
@@ -87,6 +88,7 @@ os.makedirs(os.path.join(Config.UPLOAD_FOLDER, "spectrograms"), exist_ok=True)
 # Register all routers
 app.include_router(auth_bp)
 app.include_router(detect_bp)
+app.include_router(benchmark_bp)
 app.include_router(analytics_bp)
 app.include_router(feedback_bp)
 app.include_router(disputes_bp)
@@ -102,11 +104,12 @@ app.include_router(spectrogram_bp)
 def root():
     """Root endpoint with API info."""
     return {
-        "name": "Veritone API",
-        "version": "2.0.0",
+        "name": "Veritone Audio Deepfake API",
+        "version": "2.1.0",
         "endpoints": {
             "auth": "/api/auth",
             "detect": "/api/detect",
+            "benchmark": "/api/benchmark",
             "history": "/api/history",
             "analytics": "/api/analytics",
             "feedback": "/api/feedback",
@@ -167,4 +170,4 @@ async def shutdown_event():
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 5002))
-    uvicorn.run(app, host="127.0.0.1", port=port, reload=True)
+    uvicorn.run("app:app", host="127.0.0.1", port=port, reload=True)

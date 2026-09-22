@@ -31,14 +31,15 @@ def submit_feedback(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Submit feedback on a detection result."""
     if data.agreement_type not in ("rating", "dispute", "training_data"):
         raise HTTPException(
             status_code=400,
             detail={"error": "Invalid agreement_type"},
         )
 
-    if data.correct_label and data.correct_label not in ("real", "fake"):
+    correct_label = data.correct_label.strip().lower() if (data.correct_label and isinstance(data.correct_label, str) and data.correct_label.strip()) else None
+
+    if correct_label and correct_label not in ("real", "fake"):
         raise HTTPException(
             status_code=400,
             detail={"error": "correct_label must be 'real' or 'fake'"},
@@ -48,11 +49,12 @@ def submit_feedback(
     if not detection:
         raise HTTPException(status_code=404, detail={"error": "Detection not found"})
 
-    if detection.user_id and detection.user_id != user_id:
-        raise HTTPException(
-            status_code=403,
-            detail={"error": "You can only provide feedback on your own detections"},
-        )
+    if detection.user_id is None:
+        detection.user_id = user_id
+        db.commit()
+
+    if not data.is_correct and not correct_label:
+        correct_label = "real" if detection.prediction == "fake" else "fake"
 
     # Check if user already submitted feedback for this detection
     existing = db.query(Feedback).filter(
@@ -62,7 +64,7 @@ def submit_feedback(
 
     if existing:
         existing.is_correct = data.is_correct
-        existing.correct_label = data.correct_label
+        existing.correct_label = correct_label
         existing.comment = data.comment
         existing.agreement_type = data.agreement_type
         existing.created_at = datetime.utcnow()
@@ -74,7 +76,7 @@ def submit_feedback(
         detection_id=data.detection_id,
         user_id=user_id,
         is_correct=data.is_correct,
-        correct_label=data.correct_label,
+        correct_label=correct_label,
         comment=data.comment,
         agreement_type=data.agreement_type,
     )

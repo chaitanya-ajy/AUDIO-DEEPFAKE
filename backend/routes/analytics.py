@@ -63,7 +63,7 @@ def overview(
 
     time_series = {}
     for row in daily_data:
-        date_str = row.date.isoformat()
+        date_str = row.date.isoformat() if hasattr(row.date, "isoformat") else str(row.date)
         if date_str not in time_series:
             time_series[date_str] = {"date": date_str, "real": 0, "fake": 0}
         time_series[date_str][row.prediction] = row.count

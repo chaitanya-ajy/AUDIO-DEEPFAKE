@@ -30,8 +30,10 @@ export default function Navbar() {
 
         <div className="nav-links">
           <Link to="/">Home</Link>
-          <Link to="/detect">Detect</Link>
-          <Link to="/model-card">Model</Link>
+          <Link to="/detect">Detect Studio</Link>
+          <Link to="/benchmarks">Benchmarks & Generalisation</Link>
+          <Link to="/forensics">Forensic Inspector</Link>
+          <Link to="/model-card">Model Card</Link>
           {loggedIn && <Link to="/dashboard">Dashboard</Link>}
         </div>
 

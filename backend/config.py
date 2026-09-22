@@ -34,7 +34,7 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # --- Auth ---
-    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "super-secret-default-key")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=7)
 
     # --- Uploads ---
