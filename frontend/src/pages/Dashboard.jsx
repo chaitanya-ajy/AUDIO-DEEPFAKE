@@ -2,14 +2,23 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
-import { getAnalyticsOverview, getAnalyticsStatsSummary, isLoggedIn } from '../api.js'
+import {
+  downloadDetectionReport,
+  fetchHistory,
+  getAnalyticsOverview,
+  getAnalyticsStatsSummary,
+  isLoggedIn,
+} from '../api.js'
 
 export default function Dashboard() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [overview, setOverview] = useState(null)
   const [stats, setStats] = useState(null)
+  const [recentItems, setRecentItems] = useState([])
   const [error, setError] = useState(null)
+  const [reportError, setReportError] = useState('')
+  const [reportLoadingId, setReportLoadingId] = useState(null)
   const [period, setPeriod] = useState(30)
 
   useEffect(() => {
@@ -24,16 +33,30 @@ export default function Dashboard() {
     setLoading(true)
     setError(null)
     try {
-      const [overviewData, statsData] = await Promise.all([
+      const [overviewData, statsData, historyData] = await Promise.all([
         getAnalyticsOverview(period),
-        getAnalyticsStatsSummary()
+        getAnalyticsStatsSummary(),
+        fetchHistory(),
       ])
       setOverview(overviewData)
       setStats(statsData)
+      setRecentItems(Array.isArray(historyData) ? historyData.slice(0, 5) : [])
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleDownloadReport(detectionId) {
+    setReportError('')
+    setReportLoadingId(detectionId)
+    try {
+      await downloadDetectionReport(detectionId)
+    } catch (err) {
+      setReportError(err.message || 'Could not download this report.')
+    } finally {
+      setReportLoadingId(null)
     }
   }
 
@@ -120,9 +143,9 @@ export default function Dashboard() {
                   <path d="M12 20V10M18 20V4M6 20v-4" strokeLinecap="round" />
                 </svg>
               </div>
-              <div className="stat-value">{overview?.total_analyzed || 0}</div>
-              <div className="stat-label">Total Analyzed</div>
-              <div className="stat-sub">Last {period} days</div>
+              <div className="stat-value">{stats?.total_detections_all_time ?? overview?.total_analyzed ?? 0}</div>
+              <div className="stat-label">Files Analyzed</div>
+              <div className="stat-sub">All time · {overview?.total_analyzed || 0} in last {period} days</div>
             </div>
 
             <div className="stat-card">
@@ -231,6 +254,44 @@ export default function Dashboard() {
               View History
             </Link>
           </div>
+
+          <section className="dashboard-section recent-detections">
+            <div className="recent-detections-heading">
+              <div>
+                <h2>Recent detection history</h2>
+                <p>Your latest saved analyses.</p>
+              </div>
+              <Link to="/history" className="btn btn-ghost">View all</Link>
+            </div>
+            {reportError && <div className="alert error" role="alert">{reportError}</div>}
+            {recentItems.length === 0 ? (
+              <div className="empty-chart"><p>No saved detections yet.</p></div>
+            ) : (
+              <div className="table-responsive">
+                <table className="benchmark-table">
+                  <thead><tr><th>File</th><th>Verdict</th><th>Confidence</th><th>Analyzed</th><th>Reports</th></tr></thead>
+                  <tbody>
+                    {recentItems.map((item) => (
+                      <tr key={item.id}>
+                        <td><strong>{item.file_name}</strong></td>
+                        <td><span className={`status-pill ${item.prediction === 'real' ? 'pill-green' : 'pill-red'}`}>{item.prediction === 'real' ? 'Authentic' : 'Synthetic'}</span></td>
+                        <td>{item.confidence}%</td>
+                        <td>{item.created_at ? new Date(item.created_at).toLocaleDateString() : '—'}</td>
+                        <td>
+                          <div className="recent-report-actions">
+                            <button type="button" className="btn btn-ghost" onClick={() => navigate('/result', { state: { result: item, fileName: item.file_name } })}>View</button>
+                            <button type="button" className="btn btn-ghost" disabled={reportLoadingId === item.id} onClick={() => handleDownloadReport(item.id)}>
+                              {reportLoadingId === item.id ? 'Preparing…' : 'PDF'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </div>
       </div>
 

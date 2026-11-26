@@ -9,34 +9,83 @@ export default function WaveformPlayer({ data, audioUrl }) {
   const [waveformData, setWaveformData] = useState([])
 
   useEffect(() => {
-    if (!data?.waveform || !canvasRef.current) return
-    setWaveformData(data.waveform)
-  }, [data])
+    let cancelled = false
+    let audioContext
+    setCurrentTime(0)
+    setDuration(0)
+    setIsPlaying(false)
+
+    if (Array.isArray(data?.waveform) && data.waveform.length) {
+      setWaveformData(data.waveform)
+      return undefined
+    }
+    setWaveformData([])
+    if (!audioUrl) {
+      setWaveformData([])
+      return undefined
+    }
+
+    async function extractWaveform() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext
+        if (!AudioContextClass) return
+        const response = await fetch(audioUrl)
+        if (!response.ok) throw new Error('Could not load audio preview')
+        const audioBytes = await response.arrayBuffer()
+        audioContext = new AudioContextClass()
+        const decoded = await audioContext.decodeAudioData(audioBytes)
+        if (cancelled) return
+
+        const channel = decoded.getChannelData(0)
+        const samplesPerBar = Math.max(1, Math.ceil(channel.length / 320))
+        const peaks = []
+        let maximum = 0
+        for (let start = 0; start < channel.length; start += samplesPerBar) {
+          let peak = 0
+          const end = Math.min(channel.length, start + samplesPerBar)
+          for (let i = start; i < end; i += 1) peak = Math.max(peak, Math.abs(channel[i]))
+          peaks.push(peak)
+          maximum = Math.max(maximum, peak)
+        }
+        setWaveformData(maximum ? peaks.map((peak) => peak / maximum) : peaks)
+      } catch {
+        if (!cancelled) setWaveformData([])
+      }
+    }
+
+    extractWaveform()
+    return () => {
+      cancelled = true
+      if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {})
+    }
+  }, [audioUrl, data])
 
   useEffect(() => {
     if (!waveformData.length || !canvasRef.current) return
 
     const canvas = canvasRef.current
-    const ctx = canvas.getContext('2d')
     const dpr = window.devicePixelRatio || 1
-    const width = canvas.offsetWidth
-    const height = canvas.offsetHeight
-
-    canvas.width = width * dpr
-    canvas.height = height * dpr
-    ctx.scale(dpr, dpr)
-
-    const barWidth = width / waveformData.length
-    const centerY = height / 2
-
-    ctx.fillStyle = '#4fe3c1'
-
-    waveformData.forEach((value, index) => {
-      const barHeight = value * height * 0.8
-      const x = index * barWidth
-      const y = centerY - barHeight / 2
-      ctx.fillRect(x, y, barWidth - 1, barHeight)
-    })
+    function drawWaveform() {
+      const width = canvas.clientWidth
+      const height = canvas.clientHeight
+      if (!width || !height) return
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+      const ctx = canvas.getContext('2d')
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+      const barWidth = width / waveformData.length
+      const centerY = height / 2
+      ctx.fillStyle = '#4fe3c1'
+      waveformData.forEach((value, index) => {
+        const barHeight = Math.max(2, value * height * 0.82)
+        ctx.fillRect(index * barWidth, centerY - barHeight / 2, Math.max(1, barWidth - 1), barHeight)
+      })
+    }
+    drawWaveform()
+    const observer = new ResizeObserver(drawWaveform)
+    observer.observe(canvas)
+    return () => observer.disconnect()
   }, [waveformData])
 
   function handleTimeUpdate() {

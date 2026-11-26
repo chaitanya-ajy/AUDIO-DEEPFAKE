@@ -6,6 +6,7 @@ export default function Navbar() {
   const navigate = useNavigate()
   const [loggedIn, setLoggedIn] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   useEffect(() => {
     const syncAuthState = () => setLoggedIn(isLoggedIn())
@@ -18,7 +19,12 @@ export default function Navbar() {
     logout()
     setLoggedIn(false)
     setUserMenuOpen(false)
+    setMobileNavOpen(false)
     navigate('/')
+  }
+
+  function closeMobileNav() {
+    setMobileNavOpen(false)
   }
 
   return (
@@ -31,16 +37,23 @@ export default function Navbar() {
           Veritone
         </Link>
 
-        <div className="nav-links">
-          <Link to="/">Home</Link>
-          <Link to="/detect">Detect Studio</Link>
-          <Link to="/benchmarks">Benchmarks & Generalisation</Link>
-          <Link to="/forensics">Forensic Inspector</Link>
-          <Link to="/model-card">Model Card</Link>
-          {loggedIn && <Link to="/dashboard">Dashboard</Link>}
+        <div id="primary-navigation" className={`nav-links ${mobileNavOpen ? 'is-open' : ''}`}>
+          <Link to="/detect" onClick={closeMobileNav}>Detect Studio</Link>
+          <Link to="/forensics" onClick={closeMobileNav}>Forensics</Link>
+          {loggedIn && <Link to="/dashboard" onClick={closeMobileNav}>Dashboard</Link>}
         </div>
 
         <div className="nav-actions">
+          <button
+            type="button"
+            className={`nav-menu-toggle ${mobileNavOpen ? 'is-open' : ''}`}
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileNavOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <span></span><span></span>
+          </button>
           {loggedIn ? (
             <div className="user-menu">
               <button
@@ -68,8 +81,8 @@ export default function Navbar() {
             </div>
           ) : (
             <>
-              <Link to="/login" className="btn btn-ghost">Log in</Link>
-              <Link to="/register" className="btn btn-primary">Register</Link>
+              <Link to="/login" className="btn btn-ghost nav-login">Log in</Link>
+              <Link to="/register" className="btn btn-primary nav-register">Register</Link>
             </>
           )}
         </div>

@@ -116,6 +116,23 @@ export async function fetchHistory() {
   return parseResponse(res)
 }
 
+export async function downloadDetectionReport(detectionId) {
+  const res = await fetch(`${API_URL}/api/reports/detections/${detectionId}.pdf`, {
+    headers: { ...authHeaders() },
+  })
+  if (!res.ok) await parseResponse(res)
+
+  const blob = await res.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = `detection-${detectionId}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+}
+
 // New API functions for enhanced features
 
 export async function getAnalyticsOverview(days = 30) {

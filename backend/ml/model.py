@@ -83,6 +83,7 @@ class _StubResult:
             "confidence": round(conf, 2),
             "prob_real": round(prob_real, 2),
             "prob_fake": round(prob_fake, 2),
+            "prediction_mode": "placeholder",
         }
 
 
@@ -324,4 +325,5 @@ def predict(waveform: np.ndarray) -> dict:
         "confidence": confidence,
         "prob_real": round(prob_real, 2),
         "prob_fake": round(prob_fake, 2),
+        "prediction_mode": "wav2vec2",
     }

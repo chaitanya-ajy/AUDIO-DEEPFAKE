@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
+import WaveformPlayer from '../components/WaveformPlayer.jsx'
 import { analyzeAudio } from '../api.js'
 
 export default function Detect() {
@@ -22,10 +23,12 @@ export default function Detect() {
     if (!selected) return
     setFile(selected)
     setAudioUrl(URL.createObjectURL(selected))
+    setError('')
   }
 
   function handleBrowse(e) {
     loadFile(e.target.files?.[0])
+    e.currentTarget.value = ''
   }
 
   function handleDrop(e) {
@@ -106,7 +109,8 @@ export default function Detect() {
     setIsAnalyzing(true)
     try {
       const result = await analyzeAudio(targetFile)
-      const previewUrl = targetFile === file && audioUrl ? audioUrl : URL.createObjectURL(targetFile)
+      // The result page owns its preview URL; the detector revokes its own on unmount.
+      const previewUrl = URL.createObjectURL(targetFile)
       navigate('/result', { state: { result, fileName: targetFile.name, audioUrl: previewUrl } })
     } catch (err) {
       setError(err.message || 'Analysis failed. Please try again.')
@@ -131,6 +135,10 @@ export default function Detect() {
       }
     }
   }, [])
+
+  useEffect(() => () => {
+    if (audioUrl) URL.revokeObjectURL(audioUrl)
+  }, [audioUrl])
 
   return (
     <>
@@ -194,7 +202,7 @@ export default function Detect() {
                 </div>
                 <button type="button" className="remove-file" onClick={handleRemove}>Remove</button>
               </div>
-              <audio controls src={audioUrl}></audio>
+              <WaveformPlayer data={null} audioUrl={audioUrl} />
             </div>
           )}
 

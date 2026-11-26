@@ -69,6 +69,11 @@ class MultiModelEvaluator:
         """Run multi-model prediction, acoustic artifact analysis, and temporal chunking."""
         # 1. Primary Wav2Vec2 inference
         w2v_res = wav2vec_predict(waveform)
+        prediction_mode = (
+            "placeholder"
+            if w2v_res.get("prediction_mode") == "placeholder"
+            else "experimental_ensemble"
+        )
         w2v_fake_prob = float(w2v_res["prob_fake"])
         w2v_real_prob = float(w2v_res["prob_real"])
 
@@ -199,6 +204,7 @@ class MultiModelEvaluator:
             "prob_real": round(ensemble_real_prob, 2),
             "prob_fake": round(ensemble_fake_prob, 2),
             "authenticity_score": round(ensemble_real_prob, 2),
+            "prediction_mode": prediction_mode,
             "models": model_predictions,
             "consensus_rate": consensus_rate,
             "forensic_artifacts": forensics,

@@ -2,7 +2,7 @@
 
 Comprehensive Voice-Spoofing Detector and Audio Deepfake Defense System evaluated with challenge-standard metrics (EER %, min-tDCF), multi-model feature fusion, and cross-attack generalization against unseen speech synthesis algorithms.
 
-- **Frontend:** React (Vite), Plain CSS, Interactive Benchmarks & Forensics Studios
+- **Frontend:** React (Vite), Plain CSS, Audio Detection and Forensics Studio
 - **Backend:** Python, FastAPI, SQLAlchemy, PyTorch, Librosa, SciPy, Scikit-Learn
 - **ML Architectures:**
   - **O2 Baseline 1:** CQCC + ResNet-18 (EER: 5.86%, min-tDCF: 0.1420)
@@ -15,7 +15,7 @@ Comprehensive Voice-Spoofing Detector and Audio Deepfake Defense System evaluate
 
 ```
 project/
-  frontend/     React app (pages: Home, Detect Studio, Benchmarks, Forensics, Result, Dashboard, ModelCard, Settings)
+  frontend/     React app (pages: Home, Detect Studio, Forensics, Result, Dashboard, Settings)
   backend/      FastAPI + ML Pipeline (metrics, features, classifiers, benchmark_data)
   docker-compose.yml
 ```
@@ -40,7 +40,7 @@ project/
   - `GET /api/benchmark/generalisation`: O3 Seen vs Unseen attack matrix and GDI breakdown.
   - `GET /api/benchmark/boundary-stress`: O5 compression, noise SNR, and audio duration degradation tables.
   - `POST /api/benchmark/evaluate-audio`: Live multi-model side-by-side comparative audio evaluation.
-- **Interactive Web Interface:** Detect Studio, Benchmarks & Generalization Lab, Forensic Acoustic Inspector, and Result Timeline.
+- **Interactive Web Interface:** Home, Detect Studio, Forensic Acoustic Inspector, Results, and Dashboard.
 
 ### 4. O5 Independent Acceptance: Challenge Metrics & Boundary Testing
 - **Challenge Standards:** Exact implementation of **Equal Error Rate (EER %)** and ASVspoof **minimum tandem Detection Cost Function (min-tDCF)**.
@@ -235,12 +235,6 @@ docker-compose up --build
   `npm run build`, output directory `dist`, and set `VITE_API_URL` to your
   deployed backend URL.
 - Update `CORS_ORIGINS` on the backend to include your deployed frontend URL.
-
-## Model Card
-
-For detailed information about the detection model, its architecture,
-methodology, limitations, and ethical considerations, visit `/model-card`
-in the web app or see `frontend/src/pages/ModelCard.jsx`.
 
 ## Architecture
 

@@ -16,6 +16,7 @@ from routes.teams import teams_bp
 from routes.settings import settings_bp
 from routes.spectrogram import spectrogram_bp
 from routes.benchmark import benchmark_bp
+from routes.reports import reports_bp
 from middleware.rate_limit import RateLimitMiddleware
 
 logging.basicConfig(
@@ -101,6 +102,7 @@ app.include_router(api_keys_bp)
 app.include_router(teams_bp)
 app.include_router(settings_bp)
 app.include_router(spectrogram_bp)
+app.include_router(reports_bp)
 
 
 @app.get("/")
@@ -123,6 +125,7 @@ def root():
             "teams": "/api/teams",
             "settings": "/api/settings",
             "spectrogram": "/api/spectrogram",
+            "reports": "/api/reports",
             "health": "/api/health",
         },
     }

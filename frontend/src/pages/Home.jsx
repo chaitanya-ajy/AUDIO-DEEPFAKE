@@ -6,12 +6,12 @@ const FEATURES = [
   {
     num: '01',
     title: 'Upload or record',
-    desc: 'Drop an audio file, browse from your device, or record straight from your microphone — no conversion needed.',
+    desc: 'Choose a clip from your device or record directly in your browser to get started.',
   },
   {
     num: '02',
-    title: 'Model-driven analysis',
-    desc: 'Every clip is run through a voice-authenticity model trained to spot synthetic artifacts humans miss.',
+    title: 'Voice authenticity analysis',
+    desc: 'When the model checkpoint is installed, the detector checks for patterns associated with synthetic speech.',
   },
   {
     num: '03',
@@ -21,12 +21,12 @@ const FEATURES = [
   {
     num: '04',
     title: 'Any common format',
-    desc: 'WAV, MP3, M4A, and FLAC are all supported up to 25MB per file.',
+    desc: 'Analyze common audio formats including WAV, MP3, M4A, and FLAC.',
   },
   {
     num: '05',
-    title: 'Fast turnaround',
-    desc: 'Most clips are analyzed in under ten seconds, so you can move on with your review.',
+    title: 'A focused review workflow',
+    desc: 'Follow analysis progress, review the signal, and keep the result with your detection history.',
   },
   {
     num: '06',
@@ -40,57 +40,75 @@ export default function Home() {
     <>
       <Navbar />
 
-      <header className="hero">
-        <div className="container hero-grid">
-          <div>
-            <span className="eyebrow">
-              <span className="waveform static" aria-hidden="true">
-                <span></span><span></span><span></span>
+      <header className="hero home-hero">
+        <div className="container">
+          <div className="hero-grid">
+            <div className="home-copy">
+              <span className="eyebrow">
+                <span className="waveform static" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+                Audio authenticity, made clear
               </span>
-              Audio forensics, simplified
-            </span>
-            <h1>Tell real voices from synthetic ones — in seconds.</h1>
-            <p className="hero-desc">
-              Veritone analyzes uploaded or recorded audio and flags AI-generated
-              or manipulated speech, returning a clear verdict with a confidence
-              score behind every result.
-            </p>
-            <div className="hero-actions">
-              <Link to="/detect" className="btn btn-primary">Start Detection</Link>
-              <Link to="/register" className="btn btn-ghost">Create free account</Link>
+              <h1>Find out whether a voice is <span>real.</span></h1>
+              <p className="hero-desc">
+                Veritone checks audio for signs of AI-generated or manipulated speech.
+                Upload a clip or record one, then get a clear verdict with a confidence score.
+              </p>
+              <div className="hero-actions">
+                <Link to="/detect" className="btn btn-primary home-primary-cta">
+                  Start Detection
+                  <span aria-hidden="true">↗</span>
+                </Link>
+                <a href="#how-it-works" className="home-text-link">See how it works <span aria-hidden="true">↓</span></a>
+              </div>
+              <div className="home-proof" aria-label="Key capabilities">
+                <span><i aria-hidden="true">✓</i> Upload or record</span>
+                <span><i aria-hidden="true">✓</i> Clear confidence score</span>
+                <span><i aria-hidden="true">✓</i> Common audio formats</span>
+              </div>
             </div>
-          </div>
 
-          <div className="hero-visual">
-            <div className="hero-visual-top">
-              <span>NOW ANALYZING</span>
-              <span>clip_0421.wav</span>
-            </div>
-            <div className="hero-waveform-big" aria-hidden="true">
-              {Array.from({ length: 28 }).map((_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    height: `${25 + Math.abs(Math.sin(i * 0.7)) * 75}%`,
-                    animationDelay: `${-(i % 10) * 0.13}s`,
-                  }}
-                ></span>
-              ))}
-            </div>
-            <div className="verdict-row">
-              <span>Verdict: <span className="ok">Likely authentic</span></span>
-              <span>Confidence: 96.4%</span>
+            <div className="hero-visual home-signal-card" aria-label="Illustration of an audio waveform">
+              <div className="signal-card-top">
+                <div>
+                  <span className="signal-overline">VOICE SIGNAL</span>
+                  <strong>Audio authenticity check</strong>
+                </div>
+                <span className="signal-ready"><i></i> READY</span>
+              </div>
+              <div className="signal-file">
+                <span className="signal-file-icon" aria-hidden="true">♫</span>
+                <span><strong>voice_sample.wav</strong><small>Example signal · 00:08</small></span>
+                <span className="signal-file-more" aria-hidden="true">•••</span>
+              </div>
+              <div className="signal-graph" aria-hidden="true">
+                <div className="signal-grid-lines"></div>
+                <div className="hero-waveform-big">
+                  {Array.from({ length: 52 }).map((_, i) => {
+                    const envelope = 0.24 + Math.pow(Math.sin((i / 51) * Math.PI), 0.8) * 0.76
+                    const detail = 0.22 + Math.abs(Math.sin(i * 1.73) * Math.cos(i * 0.37)) * 0.78
+                    return <span key={i} style={{ height: `${Math.max(8, envelope * detail * 100)}%` }} />
+                  })}
+                  <span className="signal-playhead"></span>
+                </div>
+              </div>
+              <div className="signal-scale"><span>00:00</span><span>00:04</span><span>00:08</span></div>
+              <div className="signal-card-bottom">
+                <span><i className="signal-dot"></i> Waveform preview</span>
+                <span>16 kHz analysis</span>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      <section className="features" id="features">
+      <section className="features" id="how-it-works">
         <div className="container">
           <div className="section-head">
-            <div className="section-label">Features</div>
-            <h2>Everything you need to check a clip</h2>
-            <p>From upload to verdict, the whole workflow lives on one page.</p>
+            <div className="section-label">A clear process</div>
+            <h2>From voice clip to useful answer</h2>
+            <p>Start with an audio file. Review a result that is easy to understand and revisit.</p>
           </div>
 
           <div className="feature-grid">
