@@ -52,7 +52,7 @@ export default function Home() {
               </span>
               <h1>Find out whether a voice is <span>real.</span></h1>
               <p className="hero-desc">
-                Veritone checks audio for signs of AI-generated or manipulated speech.
+                TRUEVOICE checks audio for signs of AI-generated or manipulated speech.
                 Upload a clip or record one, then get a clear verdict with a confidence score.
               </p>
               <div className="hero-actions">

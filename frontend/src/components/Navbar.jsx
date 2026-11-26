@@ -34,7 +34,7 @@ export default function Navbar() {
           <span className="waveform" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </span>
-          Veritone
+          TRUEVOICE
         </Link>
 
         <div id="primary-navigation" className={`nav-links ${mobileNavOpen ? 'is-open' : ''}`}>

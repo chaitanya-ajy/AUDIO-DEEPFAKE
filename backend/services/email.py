@@ -60,7 +60,7 @@ def send_verification_email(to: str, token: str, user_name: str) -> bool:
     html_body = f"""
     <html>
     <body>
-        <h2>Welcome to Veritone!</h2>
+        <h2>Welcome to TRUEVOICE!</h2>
         <p>Hello {user_name},</p>
         <p>Please click the button below to verify your email address:</p>
         <p>
@@ -81,14 +81,14 @@ def send_verification_email(to: str, token: str, user_name: str) -> bool:
         <p>If you didn't create an account, you can safely ignore this email.</p>
         <hr>
         <p style="font-size: 12px; color: #8b98a1;">
-            This is an automated message from Veritone Audio Deepfake Detector.
+            This is an automated message from TRUEVOICE Audio Deepfake Detector.
         </p>
     </body>
     </html>
     """
 
     text_body = f"""
-    Welcome to Veritone!
+    Welcome to TRUEVOICE!
 
     Hello {user_name},
 
@@ -100,7 +100,7 @@ def send_verification_email(to: str, token: str, user_name: str) -> bool:
     If you didn't create an account, you can safely ignore this email.
     """
 
-    return _send_email(to, "Verify Your Email - Veritone", html_body, text_body)
+    return _send_email(to, "Verify Your Email - TRUEVOICE", html_body, text_body)
 
 
 def send_password_reset_email(to: str, token: str, user_name: str) -> bool:
@@ -131,7 +131,7 @@ def send_password_reset_email(to: str, token: str, user_name: str) -> bool:
         <p>If you didn't request a password reset, please ignore this email.</p>
         <hr>
         <p style="font-size: 12px; color: #8b98a1;">
-            This is an automated message from Veritone Audio Deepfake Detector.
+            This is an automated message from TRUEVOICE Audio Deepfake Detector.
         </p>
     </body>
     </html>
@@ -150,7 +150,7 @@ def send_password_reset_email(to: str, token: str, user_name: str) -> bool:
     If you didn't request a password reset, please ignore this email.
     """
 
-    return _send_email(to, "Password Reset - Veritone", html_body, text_body)
+    return _send_email(to, "Password Reset - TRUEVOICE", html_body, text_body)
 
 
 def send_welcome_email(to: str, user_name: str) -> bool:
@@ -160,7 +160,7 @@ def send_welcome_email(to: str, user_name: str) -> bool:
     html_body = f"""
     <html>
     <body>
-        <h2>Welcome to Veritone!</h2>
+        <h2>Welcome to TRUEVOICE!</h2>
         <p>Hello {user_name},</p>
         <p>Thank you for creating an account. You can now:</p>
         <ul>
@@ -184,14 +184,14 @@ def send_welcome_email(to: str, user_name: str) -> bool:
         <p>Need help? Visit our <a href="{os.environ.get('FRONTEND_URL', 'http://localhost:5173')}/model-card">model card</a> to learn how our detection works.</p>
         <hr>
         <p style="font-size: 12px; color: #8b98a1;">
-            This is an automated message from Veritone Audio Deepfake Detector.
+            This is an automated message from TRUEVOICE Audio Deepfake Detector.
         </p>
     </body>
     </html>
     """
 
     text_body = f"""
-    Welcome to Veritone!
+    Welcome to TRUEVOICE!
 
     Hello {user_name},
 
@@ -206,7 +206,7 @@ def send_welcome_email(to: str, user_name: str) -> bool:
     Need help? Visit our model card to learn how our detection works.
     """
 
-    return _send_email(to, "Welcome to Veritone!", html_body, text_body)
+    return _send_email(to, "Welcome to TRUEVOICE!", html_body, text_body)
 
 
 def send_notification_email(
@@ -221,19 +221,19 @@ def send_notification_email(
     html_body = f"""
     <html>
     <body>
-        <h2>Notification from Veritone</h2>
+        <h2>Notification from TRUEVOICE</h2>
         <p>{greeting}</p>
         <p>{message}</p>
         <hr>
         <p style="font-size: 12px; color: #8b98a1;">
-            This is an automated message from Veritone Audio Deepfake Detector.
+            This is an automated message from TRUEVOICE Audio Deepfake Detector.
         </p>
     </body>
     </html>
     """
 
     text_body = f"""
-    Notification from Veritone
+    Notification from TRUEVOICE
 
     {greeting}
 

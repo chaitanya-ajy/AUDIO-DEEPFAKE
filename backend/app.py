@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Veritone Audio Deepfake & Voice-Spoofing Detection API",
+    title="TRUEVOICE Audio Deepfake & Voice-Spoofing Detection API",
     description="Audio upload, Wav2Vec2 inference, and signal inspection API. Inference requires the licensed model checkpoint; benchmark endpoints return reference data.",
     version="2.1.0",
 )
@@ -109,7 +109,7 @@ app.include_router(reports_bp)
 def root():
     """Root endpoint with API info."""
     return {
-        "name": "Veritone Audio Deepfake API",
+        "name": "TRUEVOICE Audio Deepfake API",
         "version": "2.1.0",
         "endpoints": {
             "auth": "/api/auth",

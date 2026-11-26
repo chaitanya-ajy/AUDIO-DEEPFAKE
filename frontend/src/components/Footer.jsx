@@ -6,9 +6,9 @@ export default function Footer() {
           <span className="waveform static" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </span>
-          Veritone
+          TRUEVOICE
         </div>
-        <p className="footer-note">© 2026 Veritone. Synthetic-voice detection, on demand.</p>
+        <p className="footer-note">© 2026 TRUEVOICE. Synthetic-voice detection, on demand.</p>
         <div className="footer-links">
           <a href="#">Docs</a>
           <a href="#">API</a>
