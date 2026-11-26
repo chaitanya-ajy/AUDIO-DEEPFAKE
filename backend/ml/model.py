@@ -267,15 +267,14 @@ _state = None
 
 
 def _get_predictor():
-    """Return the predictor callable (real model or stub)."""
+    """Return the predictor state: ``(model, device, torch, F)`` or ``_StubResult``."""
     global _state
     if _state is not None:
         return _state
     try:
-        predictor, device, torch, F = _load_model()
-        _state = predictor
+        _state = _load_model()
         logger.info("Real Wav2Vec2 model loaded and ready")
-        return predictor
+        return _state
     except ModelUnavailableError:
         logger.warning(
             "Wav2Vec2 model unavailable — returning stub predictions. "
@@ -303,7 +302,7 @@ def predict(waveform: np.ndarray) -> dict:
         return result
 
     # Real inference path
-    model, device, torch, F = _load_model()
+    model, device, torch, F = predictor
     if waveform.ndim == 1:
         wav = torch.from_numpy(waveform).float().unsqueeze(0)
     else:

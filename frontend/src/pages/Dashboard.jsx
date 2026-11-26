@@ -174,14 +174,16 @@ export default function Dashboard() {
             <div className="trend-chart">
               {overview?.time_series?.length > 0 ? (
                 <div className="bar-chart">
-                  {overview.time_series.slice(-14).map((day, index) => (
+                  {overview.time_series.slice(-14).map((day, index) => {
+                    const maxTotal = Math.max(1, ...overview.time_series.map(d => d.real + d.fake))
+                    const dayTotal = (day.real + day.fake) || 1
+                    return (
                     <div key={index} className="bar-container">
                       <div
                         className="bar"
                         style={{
                           height: `${Math.max(
-                            (day.real + day.fake) /
-                              Math.max(...overview.time_series.map(d => d.real + d.fake)) * 100,
+                            (day.real + day.fake) / maxTotal * 100,
                             5
                           )}%`
                         }}
@@ -190,17 +192,18 @@ export default function Dashboard() {
                         <div className="bar-segments">
                           <div
                             className="bar-segment real"
-                            style={{ height: `${(day.real / (day.real + day.fake)) * 100}%` }}
+                            style={{ height: `${(day.real / dayTotal) * 100}%` }}
                           />
                           <div
                             className="bar-segment fake"
-                            style={{ height: `${(day.fake / (day.real + day.fake)) * 100}%` }}
+                            style={{ height: `${(day.fake / dayTotal) * 100}%` }}
                           />
                         </div>
                       </div>
                       <span className="bar-label">{formatDate(day.date)}</span>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <div className="empty-chart">

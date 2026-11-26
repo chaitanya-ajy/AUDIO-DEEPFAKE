@@ -4,32 +4,53 @@ function getToken() {
   return localStorage.getItem('token')
 }
 
+function notifyAuthChanged() {
+  window.dispatchEvent(new Event('authchange'))
+}
+
+function saveToken(token) {
+  localStorage.setItem('token', token)
+  notifyAuthChanged()
+}
+
 function authHeaders() {
   const token = getToken()
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-async function parseResponse(res) {
+function extractErrorMessage(data) {
+  if (!data || typeof data !== 'object') return ''
+  if (typeof data.detail === 'string') return data.detail
+  if (Array.isArray(data.detail)) {
+    return data.detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(', ')
+  }
+  if (data.detail && typeof data.detail === 'object') {
+    if (data.detail.error) return data.detail.error
+    if (data.detail.errors?.form) return data.detail.errors.form
+    if (data.detail.errors && typeof data.detail.errors === 'object') {
+      return Object.values(data.detail.errors)[0] || ''
+    }
+  }
+  if (data.error) return data.error
+  if (data.errors?.form) return data.errors.form
+  if (data.errors && typeof data.errors === 'object') {
+    return Object.values(data.errors)[0] || ''
+  }
+  if (data.message) return data.message
+  return ''
+}
+
+async function parseResponse(res, { clearAuthOn401 = true } = {}) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    let message = ''
-    if (typeof data.detail === 'string') {
-      message = data.detail
-    } else if (data.detail && typeof data.detail === 'object') {
-      if (data.detail.error) {
-        message = data.detail.error
-      } else if (Array.isArray(data.detail)) {
-        message = data.detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(', ')
-      }
-    } else if (data.error) {
-      message = data.error
-    } else if (data.errors?.form) {
-      message = data.errors.form
-    } else if (data.errors && typeof data.errors === 'object') {
-      message = Object.values(data.errors)[0]
-    } else if (data.message) {
-      message = data.message
+    // A token signed by a previous backend configuration cannot be recovered
+    // client-side. Clear it so the UI does not continue to show a stale session.
+    if (res.status === 401 && clearAuthOn401) {
+      logout()
+      throw new Error('Your session has expired or is no longer valid. Please log in again.')
     }
+
+    const message = extractErrorMessage(data)
     throw new Error(message || 'Something went wrong. Please try again.')
   }
   return data
@@ -42,7 +63,7 @@ export async function registerUser({ name, email, password }) {
     body: JSON.stringify({ name, email, password }),
   })
   const data = await parseResponse(res)
-  if (data.token) localStorage.setItem('token', data.token)
+  if (data.token) saveToken(data.token)
   return data
 }
 
@@ -52,17 +73,28 @@ export async function loginUser({ email, password }) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   })
-  const data = await parseResponse(res)
-  if (data.token) localStorage.setItem('token', data.token)
+  const data = await parseResponse(res, { clearAuthOn401: false })
+  if (data.token) saveToken(data.token)
   return data
 }
 
 export function logout() {
   localStorage.removeItem('token')
+  notifyAuthChanged()
 }
 
 export function isLoggedIn() {
-  return Boolean(getToken())
+  const token = getToken()
+  if (!token) return false
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return !payload.exp || payload.exp * 1000 > Date.now()
+  } catch {
+    // This is a UI convenience check only; the backend remains authoritative.
+    logout()
+    return false
+  }
 }
 
 export async function analyzeAudio(file) {

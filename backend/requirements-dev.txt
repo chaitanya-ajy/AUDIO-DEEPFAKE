@@ -8,3 +8,6 @@ passlib[bcrypt]==1.7.4
 python-multipart>=0.0.17
 python-dotenv==1.0.1
 reportlab>=4.0.0
+
+# The feature pipeline is imported when the API starts, even in model-stub mode.
+scipy>=1.11.0

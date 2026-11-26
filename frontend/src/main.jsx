@@ -16,6 +16,7 @@ import ModelCard from './pages/ModelCard.jsx'
 import SharedResult from './pages/SharedResult.jsx'
 import Benchmarks from './pages/Benchmarks.jsx'
 import Forensics from './pages/Forensics.jsx'
+import History from './pages/History.jsx'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -29,6 +30,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="detect" element={<Detect />} />
           <Route path="result" element={<Result />} />
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="history" element={<History />} />
           <Route path="settings" element={<Settings />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />

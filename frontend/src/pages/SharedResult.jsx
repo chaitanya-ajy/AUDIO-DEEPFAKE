@@ -21,7 +21,8 @@ export default function SharedResult() {
       const res = await fetch(`${API_URL}/api/public/shared/${shareId}`)
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}))
-        throw new Error(errData.error || 'Failed to load shared result')
+        const msg = errData.detail?.error || (typeof errData.detail === 'string' ? errData.detail : '') || errData.error
+        throw new Error(msg || 'Failed to load shared result')
       }
       const data = await res.json()
       setResult(data)

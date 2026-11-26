@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { analyzeAudio } from '../api.js'
+import Navbar from '../components/Navbar.jsx'
+import Footer from '../components/Footer.jsx'
 
 export default function Forensics() {
+  const fileInputRef = useRef(null)
   const [audioFile, setAudioFile] = useState(null)
+  const [isDragging, setIsDragging] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -22,8 +26,22 @@ export default function Forensics() {
     }
   }
 
+  function selectAudio(file) {
+    if (!file) return
+    setAudioFile(file)
+    setError('')
+  }
+
+  function handleDrop(e) {
+    e.preventDefault()
+    setIsDragging(false)
+    selectAudio(e.dataTransfer.files?.[0])
+  }
+
   return (
-    <div className="container" style={{ padding: '40px 0 80px' }}>
+    <>
+      <Navbar />
+      <main className="container" style={{ padding: '40px 0 80px' }}>
       <div className="benchmark-header">
         <div className="badge badge-primary">Acoustic Explainability & Anomaly Analysis</div>
         <h1 className="benchmark-title">Audio Forensic Inspector</h1>
@@ -33,22 +51,35 @@ export default function Forensics() {
       </div>
 
       {/* Upload Box */}
-      <div className="card" style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 32 }}>
         <form onSubmit={handleInspect}>
-          <div className="upload-dropzone" style={{ padding: '30px', textAlign: 'center' }}>
-            <input
-              type="file"
-              id="forensicFileInput"
-              accept="audio/*,video/*"
-              onChange={(e) => setAudioFile(e.target.files[0])}
-              style={{ display: 'none' }}
-            />
-            <label htmlFor="forensicFileInput" className="btn btn-outline" style={{ cursor: 'pointer', marginBottom: 10 }}>
-              {audioFile ? audioFile.name : 'Select Audio for Forensic Inspection'}
-            </label>
-            <div className="text-muted" style={{ fontSize: '0.85rem' }}>
-              Upload any WAV, MP3, FLAC, M4A, or recorded audio file
+          <div
+            className={`dropzone ${isDragging ? 'active' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+          >
+            <div className="dropzone-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M12 16V4M12 4l-4 4M12 4l4 4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
+            <h3>{audioFile ? 'Audio ready for inspection' : 'Drag and drop an audio file here'}</h3>
+            <p>Supports WAV, MP3, FLAC, M4A, WEBM, and video formats.</p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*,video/*"
+              hidden
+              onChange={(e) => selectAudio(e.target.files?.[0])}
+            />
+            <div className="dropzone-actions">
+              <button type="button" className="btn btn-primary" onClick={() => fileInputRef.current?.click()}>
+                {audioFile ? 'Choose another file' : 'Upload audio file'}
+              </button>
+            </div>
+            {audioFile && <div className="file-hint">Selected: {audioFile.name}</div>}
           </div>
 
           <div style={{ marginTop: 16, textAlign: 'center' }}>
@@ -216,6 +247,8 @@ export default function Forensics() {
           </div>
         </div>
       </div>
-    </div>
+      </main>
+      <Footer />
+    </>
   )
 }

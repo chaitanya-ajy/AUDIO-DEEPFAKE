@@ -8,7 +8,10 @@ export default function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   useEffect(() => {
-    setLoggedIn(isLoggedIn())
+    const syncAuthState = () => setLoggedIn(isLoggedIn())
+    syncAuthState()
+    window.addEventListener('authchange', syncAuthState)
+    return () => window.removeEventListener('authchange', syncAuthState)
   }, [])
 
   function handleLogout() {

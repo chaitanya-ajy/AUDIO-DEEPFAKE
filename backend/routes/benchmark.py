@@ -79,7 +79,8 @@ async def evaluate_audio_across_models(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="No file selected.")
 
     UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
-    save_path = (UPLOAD_FOLDER / f"eval_{uuid.uuid4().hex}_{file.filename}").resolve()
+    safe_name = Path(file.filename).name
+    save_path = (UPLOAD_FOLDER / f"eval_{uuid.uuid4().hex}_{safe_name}").resolve()
 
     try:
         content = await file.read()

@@ -27,16 +27,26 @@ def get_spectrogram(
 
     # Check access
     if detection.user_id and detection.user_id != user_id:
-        raise HTTPException(status_code=403, detail={"error": "Access denied"})
-
-    if user_id and detection.user_id != user_id:
-        # Check if user is admin
-        from models import User
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user or not user.is_admin:
+        is_admin = False
+        if user_id:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user and user.is_admin:
+                is_admin = True
+        if not is_admin:
             raise HTTPException(status_code=403, detail={"error": "Access denied"})
 
-    return get_spectrogram_payload(detection)
+    payload = get_spectrogram_payload(detection)
+    if "error" in payload:
+        raise HTTPException(status_code=500, detail=payload)
+
+    if not detection.has_spectrogram:
+        detection.has_spectrogram = True
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+
+    return payload
 
 
 @spectrogram_bp.post("/regenerate/{detection_id}")
@@ -50,9 +60,15 @@ def regenerate_spectrogram(
     if not detection:
         raise HTTPException(status_code=404, detail={"error": "Detection not found"})
 
+    # Check if user owns the detection OR is an admin
     if detection.user_id != user_id:
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user or not user.is_admin:
+        # Check if user is admin (handle case where user_id might be None)
+        if user_id is not None:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user or not user.is_admin:
+                raise HTTPException(status_code=403, detail={"error": "Access denied"})
+        else:
+            # No user_id (unauthenticated) cannot regenerate
             raise HTTPException(status_code=403, detail={"error": "Access denied"})
 
     # Generate and save spectrogram

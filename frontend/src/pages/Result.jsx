@@ -16,6 +16,7 @@ export default function Result() {
   const [activeTab, setActiveTab] = useState('overview')
   const [spectrogramData, setSpectrogramData] = useState(null)
   const [loadingSpectrogram, setLoadingSpectrogram] = useState(false)
+  const [spectrogramError, setSpectrogramError] = useState(null)
   const [showFeedback, setShowFeedback] = useState(false)
   const [showShare, setShowShare] = useState(false)
 
@@ -27,11 +28,13 @@ export default function Result() {
 
   async function loadSpectrogram() {
     setLoadingSpectrogram(true)
+    setSpectrogramError(null)
     try {
       const data = await getSpectrogram(result.id)
       setSpectrogramData(data)
     } catch (err) {
       console.error('Failed to load spectrogram:', err)
+      setSpectrogramError(err.message || 'Spectrogram not available for this detection.')
     } finally {
       setLoadingSpectrogram(false)
     }
@@ -158,7 +161,11 @@ export default function Result() {
                     </div>
                     <div className="meta-row">
                       <span>Duration</span>
-                      <span>{formatDuration(result.duration_seconds)} ({result.duration_seconds}s)</span>
+                      <span>
+                        {result.duration_seconds != null
+                          ? `${formatDuration(result.duration_seconds)} (${result.duration_seconds}s)`
+                          : '—'}
+                      </span>
                     </div>
                     <div className="meta-row">
                       <span>Sampling Rate</span>
@@ -429,7 +436,15 @@ export default function Result() {
                 </div>
               ) : (
                 <div className="result-card">
-                  <p>Spectrogram not available for this detection.</p>
+                  <p>{spectrogramError || 'Spectrogram not available for this detection.'}</p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ marginTop: 12 }}
+                    onClick={loadSpectrogram}
+                  >
+                    Retry Generation
+                  </button>
                 </div>
               )}
             </div>

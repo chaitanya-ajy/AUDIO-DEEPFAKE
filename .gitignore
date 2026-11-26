@@ -5,6 +5,8 @@ frontend/.env
 frontend/.npm-cache/
 
 # Python / backend
+.venv/
+venv/
 backend/venv/
 backend/.venv/
 backend/.venv-runtime/
@@ -27,4 +29,5 @@ backend/.cache/
 
 # Claude Code
 .claude/
+.file/settings.local.json
 

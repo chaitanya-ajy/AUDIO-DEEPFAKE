@@ -126,14 +126,14 @@ export default function FeedbackModal({ detection, onClose, onSuccess }) {
               <div className="label-select">
                 <button
                   type="button"
-                  className={`label-btn ${correctLabel === 'real' ? 'selected' : ''}`}
+                  className={`label-btn real ${correctLabel === 'real' ? 'selected' : ''}`}
                   onClick={() => setCorrectLabel('real')}
                 >
                   Authentic
                 </button>
                 <button
                   type="button"
-                  className={`label-btn ${correctLabel === 'fake' ? 'selected' : ''}`}
+                  className={`label-btn fake ${correctLabel === 'fake' ? 'selected' : ''}`}
                   onClick={() => setCorrectLabel('fake')}
                 >
                   Synthetic

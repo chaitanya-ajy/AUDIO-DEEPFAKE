@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import Navbar from '../components/Navbar.jsx'
+import Footer from '../components/Footer.jsx'
 import {
   getBenchmarkModels,
   getBenchmarkGeneralisation,
@@ -78,15 +80,21 @@ export default function Benchmarks() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '80px 0', textAlign: 'center' }}>
-        <div className="spinner" style={{ margin: '0 auto 20px' }}></div>
-        <h2>Loading Challenge Benchmarks & Generalisation Datasets...</h2>
-      </div>
+      <>
+        <Navbar />
+        <div className="container" style={{ padding: '80px 0', textAlign: 'center' }}>
+          <div className="spinner" style={{ margin: '0 auto 20px' }}></div>
+          <h2>Loading Challenge Benchmarks & Generalisation Datasets...</h2>
+        </div>
+        <Footer />
+      </>
     )
   }
 
   return (
-    <div className="container" style={{ padding: '40px 0 80px' }}>
+    <>
+      <Navbar />
+      <div className="container" style={{ padding: '40px 0 80px' }}>
       {/* Capstone Header */}
       <div className="benchmark-header">
         <div className="badge badge-primary">Culminating Capstone Evaluation Suite</div>
@@ -547,5 +555,7 @@ export default function Benchmarks() {
         </div>
       )}
     </div>
+    <Footer />
+    </>
   )
 }

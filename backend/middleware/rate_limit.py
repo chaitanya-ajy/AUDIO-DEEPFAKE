@@ -6,10 +6,13 @@ through in that case so the service remains functional).
 """
 
 import logging
+import os
 import time
 from typing import Callable, Optional, Dict, Any, Tuple
 
 from fastapi import Request, Response
+from fastapi.responses import JSONResponse
+from jose import jwt
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
@@ -49,13 +52,10 @@ class RateLimiter:
         headers = request.headers
         auth = headers.get("Authorization", "")
         if auth.startswith("Bearer "):
-            import jwt
             try:
                 payload = jwt.decode(
                     auth.split(" ")[1],
-                    os.environ.get(
-                        "JWT_SECRET_KEY"
-                    ),
+                    os.environ.get("JWT_SECRET_KEY") or Config.JWT_SECRET_KEY,
                     algorithms=["HS256"],
                 )
                 sub = payload.get("sub", "unknown")
@@ -101,6 +101,7 @@ class RateLimiter:
                 reset_timestamp - int(time.time()),
             )
             return {
+                "allowed": False,
                 "x-ratelimit-limit": self.requests,
                 "x-ratelimit-remaining": result["remaining"],
                 "x-ratelimit-reset": reset_timestamp,
@@ -108,6 +109,7 @@ class RateLimiter:
             }
 
         return {
+            "allowed": True,
             "x-ratelimit-limit": self.requests,
             "x-ratelimit-remaining": result["remaining"],
             "x-ratelimit-reset": result["reset"],
@@ -126,40 +128,40 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     ):
         super().__init__(app)
         self.global_limiter = RateLimiter(global_limit, global_window)
-        self.per_route = per_route or {}
+        self.route_limiters: Dict[str, RateLimiter] = {
+            path: RateLimiter(limit, window)
+            for path, (limit, window) in (per_route or {}).items()
+        }
 
     async def dispatch(self, request: Request, call_next) -> Response:
         # Determine per-route limits
         route_key = request.url.path
-        route_limits = self.per_route.get(route_key)
+        limiter = self.route_limiters.get(route_key, self.global_limiter)
+        result = limiter.check_request(request)
 
-        if route_limits:
-            limit, window = route_limits
-            limiter = RateLimiter(limit, window)
-            result = limiter.check_request(request)
-        else:
-            result = self.global_limiter.check_request(request)
-
-        response = await call_next(request)
-
-        # Add rate limit headers to all responses
+        headers = {}
         if result:
-            response.headers["X-RateLimit-Limit"] = str(
-                result.get("x-ratelimit-limit", self.global_limiter.requests)
+            headers["X-RateLimit-Limit"] = str(
+                result.get("x-ratelimit-limit", limiter.requests)
             )
-            response.headers["X-RateLimit-Remaining"] = str(
+            headers["X-RateLimit-Remaining"] = str(
                 result.get("x-ratelimit-remaining", 0)
             )
-            response.headers["X-RateLimit-Reset"] = str(
-                int(result.get("x-ratelimit-reset", time.time() + self.global_limiter.window_seconds))
+            headers["X-RateLimit-Reset"] = str(
+                int(result.get("x-ratelimit-reset", time.time() + limiter.window_seconds))
             )
 
-        # Handle 429 Too Many Requests
-        if not result.get("allowed", True):
-            retry_after = result.get(
-                "x-ratelimit-retry-after", 60
+        if result and not result.get("allowed", True):
+            retry_after = result.get("x-ratelimit-retry-after", 60)
+            headers["Retry-After"] = str(retry_after)
+            return JSONResponse(
+                status_code=429,
+                content={"detail": {"error": "Rate limit exceeded. Please try again later."}},
+                headers=headers,
             )
-            response.status_code = 429
-            response.headers["Retry-After"] = str(retry_after)
+
+        response = await call_next(request)
+        for k, v in headers.items():
+            response.headers[k] = v
 
         return response

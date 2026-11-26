@@ -8,6 +8,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -159,13 +160,27 @@ async def _worker() -> None:
                 )
                 job["status"] = "completed"
                 job["result"] = result
+                job.pop("error", None)
                 job["completed_at"] = time.time()
                 logger.info("Job completed: %s", job_id)
             except Exception as exc:  # noqa: BLE001
-                job["status"] = "failed"
                 job["error"] = str(exc)
-                job["failed_at"] = time.time()
-                logger.exception("Job failed: %s", job_id)
+                job["retry_count"] = job.get("retry_count", 0) + 1
+                if job["retry_count"] <= MAX_RETRIES:
+                    job["status"] = "pending"
+                    logger.exception(
+                        "Job failed: %s (retry %s/%s in %ss)",
+                        job_id,
+                        job["retry_count"],
+                        MAX_RETRIES,
+                        RETRY_DELAY_SECONDS,
+                    )
+                    # Keep the worker from immediately picking the job up again.
+                    await asyncio.sleep(RETRY_DELAY_SECONDS)
+                else:
+                    job["status"] = "failed"
+                    job["failed_at"] = time.time()
+                    logger.exception("Job failed permanently after %s attempts: %s", MAX_RETRIES + 1, job_id)
             finally:
                 job["updated_at"] = time.time()
 

@@ -106,7 +106,8 @@ export default function Detect() {
     setIsAnalyzing(true)
     try {
       const result = await analyzeAudio(targetFile)
-      navigate('/result', { state: { result, fileName: targetFile.name } })
+      const previewUrl = targetFile === file && audioUrl ? audioUrl : URL.createObjectURL(targetFile)
+      navigate('/result', { state: { result, fileName: targetFile.name, audioUrl: previewUrl } })
     } catch (err) {
       setError(err.message || 'Analysis failed. Please try again.')
     } finally {
