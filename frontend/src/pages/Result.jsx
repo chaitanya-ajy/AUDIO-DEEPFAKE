@@ -81,7 +81,7 @@ export default function Result() {
   }
 
   const isFake = result.prediction === 'fake'
-  const predictionLabel = isFake ? 'Synthetic Speech (AI-Generated / Deepfake)' : 'Authentic Human Voice'
+  const predictionLabel = isFake ? 'Likely synthetic speech' : 'Likely authentic voice'
   const probReal = result.prob_real ?? result.probabilities?.real ?? (isFake ? 100 - result.confidence : result.confidence)
   const probFake = result.prob_fake ?? result.probabilities?.fake ?? (isFake ? result.confidence : 100 - result.confidence)
 
@@ -104,7 +104,7 @@ export default function Result() {
       <div className="result-shell">
         <div className="container">
           <div className="detect-head">
-            <div className="section-label">Verification Report</div>
+            <div className="section-label">Model Estimate</div>
             <h1>Audio analysis report</h1>
             <p>Review the classifier result, confidence, and signal views for this recording.</p>
           </div>
@@ -141,7 +141,7 @@ export default function Result() {
             <>
               <div className="result-grid">
                 <div className="result-card">
-                  <h3>Verification Verdict</h3>
+                  <h3>Classifier Estimate</h3>
                   <span className={`verdict-badge ${isFake ? 'fake' : 'real'}`}>
                     <span className="waveform static" aria-hidden="true">
                       <span></span><span></span><span></span>
@@ -151,6 +151,9 @@ export default function Result() {
 
                   <div className="confidence-num">{result.confidence}%</div>
                   <p style={{ marginTop: 6, fontSize: 13.5 }}>Classifier confidence</p>
+                  <p className="text-muted" style={{ marginTop: 12, fontSize: 13 }}>
+                    This is a model estimate, not proof. Real recordings can be flagged as synthetic, and synthetic audio can be missed.
+                  </p>
                   <div className="confidence-bar">
                     <div className="confidence-fill" style={{ width: `${result.confidence}%`, backgroundColor: isFake ? '#ef4444' : '#10b981' }}></div>
                   </div>
@@ -175,7 +178,7 @@ export default function Result() {
                     <div className="meta-row">
                       <span>Acceptance Status</span>
                       <span style={{ color: isFake ? '#ef4444' : '#10b981', fontWeight: 600 }}>
-                        {isFake ? 'Synthetic signal flagged' : 'No synthetic signal flagged'}
+                        {isFake ? 'Possible synthetic signal flagged' : 'No synthetic signal flagged'}
                       </span>
                     </div>
                   </div>

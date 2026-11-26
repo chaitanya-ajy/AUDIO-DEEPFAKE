@@ -51,28 +51,23 @@ def load_audio(file_path, sr=SAMPLE_RATE):
 
 
 def extract_features(file_path):
-    """Load and return a padded mono float32 waveform for the Wav2Vec2 model.
+    """Load mono float32 audio and cap inference input to about four seconds.
 
     The Wav2Vec2-anti-deepfake model handles its own internal feature
     extraction (7x Conv1d stack + projection). We just need a 16 kHz mono
-    PCM waveform. To keep predictions deterministic across audio of
-    varying length, we pad/trim to a fixed window of TARGET_LENGTH samples
-    before inference.
+    PCM waveform. Long recordings are cropped to a fixed maximum window;
+    short clips are kept at their original length so repeated padding does
+    not create artificial audio patterns.
 
     Returns:
-        waveform: 1-D np.ndarray of length TARGET_LENGTH, float32
+        waveform: 1-D np.ndarray of up to TARGET_LENGTH samples, float32
         meta: dict with duration_seconds and sample_rate
     """
     waveform, sr = load_audio(file_path)
     duration = float(len(waveform) / sr)
 
-    # Deterministic first-window crop / wrap-pad to TARGET_LENGTH
-    if len(waveform) >= TARGET_LENGTH:
-        waveform = waveform[:TARGET_LENGTH]
-    else:
-        # Repeat-pad (wrap) to fill up to TARGET_LENGTH
-        repeats = (TARGET_LENGTH // len(waveform)) + 1
-        waveform = np.tile(waveform, repeats)[:TARGET_LENGTH]
+    # Bound the transformer input while preserving the original short clip.
+    waveform = waveform[:TARGET_LENGTH]
 
     waveform = waveform.astype(np.float32)
     return waveform, {

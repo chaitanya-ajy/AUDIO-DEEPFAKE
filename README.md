@@ -87,8 +87,10 @@ checkpoint directory read-only. If the weights are absent, inference fails with
 HTTP 503 rather than returning a placeholder classification.
 
 The frontend just sends audio; the backend handles decode (via FFmpeg),
-preprocessing (resample to 16 kHz mono, pad/trim to 64600 samples), and
-inference.
+preprocessing (resample to 16 kHz mono and analyze up to the first 64600 samples,
+about 4 seconds). Short clips are kept at their original length rather than
+repeated to fill the window. Predictions are model estimates and can include
+false positives; they are not proof that a recording is synthetic.
 
 ## Running locally (without Docker)
 

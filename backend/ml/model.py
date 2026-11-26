@@ -74,12 +74,14 @@ class _FeatureExtractor:
     """7 x [Conv1d -> GELU]."""
 
     def __init__(self, weights, torch, nn, F):
+        super().__init__()
         self.torch = torch
         self.nn = nn
         self.F = F
         kernel_sizes = (10, 3, 3, 3, 3, 2, 2)
         strides = (5, 2, 2, 2, 2, 2, 2)
-        self.convs = []
+        self.convs = nn.ModuleList()
+        self.layer_norms = nn.ModuleList()
         for i in range(7):
             conv = nn.Conv1d(
                 in_channels=512 if i > 0 else 1,
@@ -92,10 +94,17 @@ class _FeatureExtractor:
                 conv.weight.copy_(weights[f"feature_extractor.conv_layers.{i}.0.weight"])
                 conv.bias.copy_(weights[f"feature_extractor.conv_layers.{i}.0.bias"])
             self.convs.append(conv)
+            layer_norm = nn.LayerNorm(512, eps=1e-5)
+            with torch.no_grad():
+                layer_norm.weight.copy_(weights[f"feature_extractor.conv_layers.{i}.2.1.weight"])
+                layer_norm.bias.copy_(weights[f"feature_extractor.conv_layers.{i}.2.1.bias"])
+            self.layer_norms.append(layer_norm)
 
     def __call__(self, x):
-        for conv in self.convs:
-            x = self.F.gelu(conv(x))
+        for conv, layer_norm in zip(self.convs, self.layer_norms):
+            x = conv(x).transpose(1, 2)
+            x = layer_norm(x).transpose(1, 2)
+            x = self.F.gelu(x)
         return x
 
 
@@ -103,6 +112,7 @@ class _FeatureProjection:
     """LayerNorm(512) -> Linear(512, 1024)."""
 
     def __init__(self, weights, torch, nn, F):
+        super().__init__()
         self.layer_norm = nn.LayerNorm(512, eps=1e-5)
         self.projection = nn.Linear(512, 1024, bias=True)
         with torch.no_grad():
@@ -122,11 +132,15 @@ class _PositionalConvEmbedding:
     """Grouped Conv1d(1024, 1024, k=128, groups=16)."""
 
     def __init__(self, weights, torch, nn, F):
+        super().__init__()
         self.conv = nn.Conv1d(1024, 1024, kernel_size=128, stride=1, padding=64, groups=16, bias=True)
         with torch.no_grad():
             g = weights["encoder.pos_conv.0.weight_g"]
             v = weights["encoder.pos_conv.0.weight_v"]
-            composed = (v * g).contiguous()
+            # Fairseq applies weight_norm with dim=2, so normalize v over the
+            # output/input-channel dimensions separately for every kernel slot.
+            norm = torch.linalg.vector_norm(v, dim=(0, 1), keepdim=True).clamp_min(1e-12)
+            composed = (v * (g / norm)).contiguous()
             self.conv.weight.copy_(composed)
             self.conv.bias.copy_(weights["encoder.pos_conv.0.bias"])
         self.F = F
@@ -139,6 +153,7 @@ class _EncoderLayer:
     """One wav2vec2-large pre-LN transformer block."""
 
     def __init__(self, weights, layer, torch, nn, F):
+        super().__init__()
         self.F = F
         self.q_proj = nn.Linear(1024, 1024, bias=True)
         self.k_proj = nn.Linear(1024, 1024, bias=True)
@@ -180,6 +195,8 @@ class _EncoderLayer:
 
 class _Encoder:
     def __init__(self, weights, torch, nn, F):
+        super().__init__()
+        self.torch = torch
         self.F = F
         self.pos_conv_embed = _PositionalConvEmbedding(weights, torch, nn, F)
         self.layers = [_EncoderLayer(weights, i, torch, nn, F) for i in range(24)]
@@ -194,7 +211,7 @@ class _Encoder:
         if T_p > T_x:
             pos = pos[:, :T_x, :]
         elif T_p < T_x:
-            pos = torch.cat([pos, x[:, : T_x - T_p, :]], dim=1)
+            pos = self.torch.cat([pos, x[:, : T_x - T_p, :]], dim=1)
         x = x + pos
         for layer in self.layers:
             x = layer(x)
@@ -205,6 +222,7 @@ class _AntiDeepfake:
     """Wav2Vec2-Large backbone + adaptive pool + linear head."""
 
     def __init__(self, weights, torch, nn, F):
+        super().__init__()
         self.torch = torch
         self.nn = nn
         self.F = F
@@ -216,6 +234,36 @@ class _AntiDeepfake:
         with torch.no_grad():
             self.fc.weight.copy_(weights["proj_fc.weight"])
             self.fc.bias.copy_(weights["proj_fc.bias"])
+
+        # Keep the lightweight wrappers lazy-importable while registering all
+        # torch layers under a real Module for device transfer and eval mode.
+        self.runtime = nn.Module()
+        self.runtime.feature_convs = self.feature_extractor.convs
+        self.runtime.feature_layer_norms = self.feature_extractor.layer_norms
+        self.runtime.feature_layer_norm = self.feature_projection.layer_norm
+        self.runtime.feature_projection = self.feature_projection.projection
+        self.runtime.positional_conv = self.encoder.pos_conv_embed.conv
+        registered_layers = nn.ModuleList()
+        for layer in self.encoder.layers:
+            registered_layer = nn.Module()
+            for name in (
+                "q_proj", "k_proj", "v_proj", "out_proj",
+                "self_attn_layer_norm", "final_layer_norm", "fc1", "fc2",
+            ):
+                setattr(registered_layer, name, getattr(layer, name))
+            registered_layers.append(registered_layer)
+        self.runtime.encoder_layers = registered_layers
+        self.runtime.encoder_layer_norm = self.encoder.layer_norm
+        self.runtime.pool = self.pool
+        self.runtime.classifier = self.fc
+
+    def to(self, device):
+        self.runtime.to(device)
+        return self
+
+    def eval(self):
+        self.runtime.eval()
+        return self
 
     def __call__(self, wav):
         x = self.feature_extractor(wav.unsqueeze(1))
