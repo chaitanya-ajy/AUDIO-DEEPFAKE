@@ -1,4 +1,4 @@
-# Veritone — Audio Deepfake & Voice-Spoofing Detection Prototype
+# TRUEVOICE — Audio Deepfake & Voice-Spoofing Detection Prototype
 
 A full-stack prototype for uploading audio, running a Wav2Vec2 anti-deepfake classifier, reviewing signal measurements, and saving detection history.
 
@@ -257,5 +257,5 @@ Backend (FastAPI)
 
 ## License
 
-The Veritone application code is provided under the MIT license.
+The TRUEVOICE application code is provided under the MIT license.
 The underlying Wav2Vec2 model uses CC-BY-NC-SA-4.0.
