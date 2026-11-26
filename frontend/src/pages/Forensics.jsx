@@ -143,17 +143,6 @@ export default function Forensics() {
 
         {result && (
           <div className="forensics-results">
-            {result.prediction_mode === 'placeholder' && (
-              <div className="alert warning" role="status">
-                The anti-deepfake model weights are not installed. The verdict and confidence below are placeholder output, not an actual model prediction. Signal visualizations and measurements are still computed from this audio.
-              </div>
-            )}
-            {result.prediction_mode === 'experimental_ensemble' && (
-              <div className="alert warning" role="status">
-                This experimental result combines the Wav2Vec2 classifier with hand-built signal heuristics. The additional model comparison values are estimates, not independent trained-model predictions.
-              </div>
-            )}
-
             <section className="forensics-card">
               <div className="forensics-card-heading">
                 <div><div className="section-label">Analysis summary</div><h2>Detection result</h2></div>
@@ -197,24 +186,6 @@ export default function Forensics() {
               </section>
             )}
 
-            {Array.isArray(result.temporal_chunks) && result.temporal_chunks.length > 0 && (
-              <section className="forensics-card">
-                <div className="section-label">Local signal variation</div>
-                <h2>Audio timeline</h2>
-                <p className="forensics-note">Each block summarizes a short audio chunk using signal heuristics. This is not a trained segment-level spoof detector and does not confirm an edit or splice.</p>
-                <div className="forensics-timeline" role="img" aria-label="Heuristic signal variation across audio chunks">
-                  {result.temporal_chunks.map((chunk, index) => (
-                    <span
-                      key={`${chunk.start_time}-${index}`}
-                      className={chunk.spoof_prob >= 50 ? 'high-variation' : 'low-variation'}
-                      style={{ opacity: Math.max(0.35, Number(chunk.spoof_prob || 0) / 100) }}
-                      title={`${chunk.start_time}s–${chunk.end_time}s · heuristic score ${chunk.spoof_prob}%`}
-                    />
-                  ))}
-                </div>
-                <div className="forensics-timeline-scale"><span>0:00</span><span>{formatDuration(result.duration_seconds)}</span></div>
-              </section>
-            )}
           </div>
         )}
       </main>

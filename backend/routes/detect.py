@@ -107,11 +107,9 @@ async def detect(
         {
             "sample_rate": meta["sample_rate"],
             "models": eval_result["models"],
-            "consensus_rate": eval_result["consensus_rate"],
             "forensic_artifacts": eval_result["forensic_artifacts"],
-            "spoof_types": eval_result["spoof_types"],
-            "temporal_chunks": eval_result["temporal_chunks"],
             "authenticity_score": eval_result["authenticity_score"],
+            "prediction_mode": eval_result["prediction_mode"],
         }
     )
     return response

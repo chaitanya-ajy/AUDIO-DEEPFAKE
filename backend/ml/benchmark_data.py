@@ -1,17 +1,14 @@
-"""Challenge benchmark datasets and cross-attack generalization evaluation matrices.
+"""Unverified historical benchmark figures retained for compatibility.
 
-Provides standard evaluation data for:
-- O2 Reference Comparison (ASVspoof 2019 LA, ASVspoof 2021 DF, In-the-Wild)
-- O3 Cross-Attack & Unseen Spoofing Generalization (Seen vs Unseen vocoders/synthesis)
-- O5 Challenge Acceptance & Boundary Stress Testing (Compression, Noise SNR, Duration)
+These values have no dataset manifest or reproducible evaluation run in this
+repository. They must not be presented as reproduced results or live inference.
 """
 
 from typing import Dict, Any, List
-from ml.metrics import compute_roc_det_curves
 
 
 def get_o2_model_benchmarks() -> Dict[str, Any]:
-    """Return O2 reference baseline vs improved model benchmark metrics."""
+    """Return unverified historical O2 figures; no evaluation run backs these values."""
     models = [
         {
             "id": "cqcc_gmm",
@@ -85,24 +82,10 @@ def get_o2_model_benchmarks() -> Dict[str, Any]:
         },
     ]
 
-    # Generate synthetic challenge evaluation score curves for visualization
-    curves = {}
-    import numpy as np
-    np.random.seed(42)
-
-    for m in models:
-        eer_val = m["eer"]
-        # Generate bonafide and spoof score distributions matching the target EER
-        # Separation delta inversely proportional to EER
-        sep = 4.0 - (eer_val / 2.0)
-        bonafide = np.random.normal(loc=sep, scale=1.0, size=500)
-        spoof = np.random.normal(loc=-sep, scale=1.0, size=500)
-        curves[m["id"]] = compute_roc_det_curves(bonafide, spoof, n_points=50)
-
     return {
         "models": models,
-        "curves": curves,
-        "evaluation_protocol": "ASVspoof 2019 Logical Access (LA) & 2021 Deepfake (DF) Evaluation Protocol",
+        "status": "unverified_historical_figures",
+        "evaluation_protocol": None,
         "benchmark_summary": {
             "best_eer": 0.89,
             "best_min_tdcf": 0.0215,
@@ -112,7 +95,7 @@ def get_o2_model_benchmarks() -> Dict[str, Any]:
 
 
 def get_o3_generalisation_benchmarks() -> Dict[str, Any]:
-    """Return O3 cross-attack generalization evaluation matrix (Seen vs Unseen attacks)."""
+    """Return unverified historical O3 figures; training and test splits are undocumented."""
     attacks = [
         # Seen attacks in training set (ASVspoof 2019 LA Seen A01-A06)
         {
@@ -236,6 +219,7 @@ def get_o3_generalisation_benchmarks() -> Dict[str, Any]:
     baseline_gdi = round(((unseen_lightcnn_eer - seen_lightcnn_eer) / seen_lightcnn_eer) * 100.0, 1)
 
     return {
+        "status": "unverified_historical_figures",
         "attacks": attacks,
         "summary": {
             "seen_attacks_count": 3,
@@ -252,7 +236,7 @@ def get_o3_generalisation_benchmarks() -> Dict[str, Any]:
 
 
 def get_o5_boundary_stress_benchmarks() -> Dict[str, Any]:
-    """Return O5 challenge acceptance and boundary stress testing evaluation data."""
+    """Return unverified historical O5 figures; no stress-test run is included."""
     # 1. Audio Compression Degradation
     compression_tests = [
         {"codec": "Uncompressed WAV (16-bit PCM)", "bitrate": "256 kbps", "eer": 0.89, "min_tdcf": 0.0215, "accuracy": 99.2, "status": "Optimal"},
@@ -286,12 +270,13 @@ def get_o5_boundary_stress_benchmarks() -> Dict[str, Any]:
     ]
 
     return {
+        "status": "unverified_historical_figures",
         "compression_tests": compression_tests,
         "noise_tests": noise_tests,
         "duration_tests": duration_tests,
         "challenge_standards": {
             "eer_threshold": "EER <= 2.0% required for Tier-1 verification acceptance",
             "min_tdcf_threshold": "min-tDCF <= 0.0500 required for tandem ASV integration",
-            "status": "PASSED (Current Ensemble Achieves EER=0.89%, min-tDCF=0.0215)",
+            "status": "not_evaluated",
         },
     }

@@ -109,17 +109,6 @@ export default function Result() {
             <p>Review the classifier result, confidence, and signal views for this recording.</p>
           </div>
 
-          {result.prediction_mode === 'placeholder' && (
-            <div className="alert warning" role="status">
-              The anti-deepfake model weights are not installed. This verdict and confidence are placeholder output, not an actual model prediction. Install the model weights before relying on detection results.
-            </div>
-          )}
-          {result.prediction_mode === 'experimental_ensemble' && (
-            <div className="alert warning" role="status">
-              This is an experimental estimate. It combines the Wav2Vec2 classifier with hand-built signal heuristics; the additional model comparison values are not independent trained-model predictions.
-            </div>
-          )}
-
           <div className="result-tabs">
             <button
               className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
@@ -128,22 +117,16 @@ export default function Result() {
               Overview & Verdict
             </button>
             <button
-              className={`tab-btn ${activeTab === 'timeline' ? 'active' : ''}`}
-              onClick={() => setActiveTab('timeline')}
-            >
-              Temporal Splice Timeline
-            </button>
-            <button
               className={`tab-btn ${activeTab === 'forensics' ? 'active' : ''}`}
               onClick={() => setActiveTab('forensics')}
             >
               Forensic Acoustic Artifacts
             </button>
             <button
-              className={`tab-btn ${activeTab === 'consensus' ? 'active' : ''}`}
-              onClick={() => setActiveTab('consensus')}
+              className={`tab-btn ${activeTab === 'classifier' ? 'active' : ''}`}
+              onClick={() => setActiveTab('classifier')}
             >
-              Model estimates
+              Classifier output
             </button>
             <button
               className={`tab-btn ${activeTab === 'spectrogram' ? 'active' : ''}`}
@@ -170,18 +153,6 @@ export default function Result() {
                   <p style={{ marginTop: 6, fontSize: 13.5 }}>Classifier confidence</p>
                   <div className="confidence-bar">
                     <div className="confidence-fill" style={{ width: `${result.confidence}%`, backgroundColor: isFake ? '#ef4444' : '#10b981' }}></div>
-                  </div>
-
-                  {/* Summary badges */}
-                  <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-                    {result.prediction_mode === 'experimental_ensemble' && result.consensus_rate != null && (
-                      <span className="badge badge-primary">Heuristic agreement estimate: {result.consensus_rate}%</span>
-                    )}
-                    {result.forensic_artifacts?.unseen_attack_anomaly > 45 && (
-                      <span className="badge badge-warning">
-                        Unseen Attack Anomaly: {result.forensic_artifacts.unseen_attack_anomaly}%
-                      </span>
-                    )}
                   </div>
 
                   <div style={{ marginTop: 24 }}>
@@ -229,24 +200,6 @@ export default function Result() {
                     ))}
                   </div>
 
-                  {/* Spoof Type breakdown if available */}
-                  {result.spoof_types && (
-                    <div style={{ marginTop: 20 }}>
-                      <h4 style={{ fontSize: '0.95rem', marginBottom: 6 }}>Heuristic category estimates</h4>
-                      <p className="forensics-note" style={{ margin: '0 0 10px' }}>These are signal-based estimates, not a separate trained classifier or confirmed source.</p>
-                      <div className="grid grid-2" style={{ gap: 8 }}>
-                        <div className="stat-box" style={{ padding: '8px 12px' }}>
-                          <span className="stat-label" style={{ fontSize: '0.75rem' }}>Text-To-Speech (TTS)</span>
-                          <span style={{ fontWeight: 600 }}>{result.spoof_types.text_to_speech}%</span>
-                        </div>
-                        <div className="stat-box" style={{ padding: '8px 12px' }}>
-                          <span className="stat-label" style={{ fontSize: '0.75rem' }}>Voice Conversion (VC)</span>
-                          <span style={{ fontWeight: 600 }}>{result.spoof_types.voice_conversion}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
                   {audioUrl && (
                     <div style={{ marginTop: 24 }}>
                       <h3>Playback Audio</h3>
@@ -261,84 +214,7 @@ export default function Result() {
             </>
           )}
 
-          {/* TAB 2: Temporal Splice Timeline */}
-          {activeTab === 'timeline' && (
-            <div className="result-card" style={{ marginBottom: 24 }}>
-              <h3>Audio timeline (0.5s chunks)</h3>
-              <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 20 }}>
-                Each block is a signal-heuristic score for a short chunk. It is not a trained segment-level detector and does not confirm edits or splices.
-              </p>
-
-              {result.temporal_chunks && result.temporal_chunks.length > 0 ? (
-                <div>
-                  <div className="timeline-container">
-                    <div className="timeline-bar" style={{ display: 'flex', gap: 2, padding: 4, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
-                      {result.temporal_chunks.map((chunk, idx) => (
-                        <div
-                          key={idx}
-                          className={`timeline-segment ${chunk.spoof_prob >= 50 ? 'segment-fake' : 'segment-real'}`}
-                          style={{
-                            flex: 1,
-                            height: 48,
-                            borderRadius: 4,
-                            background: chunk.spoof_prob >= 50
-                              ? `rgba(239, 68, 68, ${Math.max(0.4, chunk.spoof_prob / 100)})`
-                              : `rgba(16, 185, 129, ${Math.max(0.4, (100 - chunk.spoof_prob) / 100)})`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: '#fff',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
-                          title={`${chunk.start_time}s - ${chunk.end_time}s: heuristic score ${chunk.spoof_prob}%`}
-                        >
-                          {chunk.start_time}s
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: '0.8rem', color: '#94a3b8' }}>
-                      <span>0.00s</span>
-                      <span>Lower to higher heuristic score</span>
-                      <span>{result.duration_seconds}s</span>
-                    </div>
-                  </div>
-
-                  <div className="table-responsive" style={{ marginTop: 24 }}>
-                    <table className="benchmark-table compact">
-                      <thead>
-                        <tr>
-                          <th>Time Interval</th>
-                          <th>Heuristic Score</th>
-                          <th>Signal Label</th>
-                          <th>RMS Energy</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {result.temporal_chunks.map((chunk, idx) => (
-                          <tr key={idx}>
-                            <td><strong>{chunk.start_time}s – {chunk.end_time}s</strong></td>
-                            <td>{chunk.spoof_prob}%</td>
-                            <td>
-                              <span className={`status-pill ${chunk.label === 'real' ? 'pill-green' : 'pill-red'}`}>
-                                {chunk.label.toUpperCase()}
-                              </span>
-                            </td>
-                            <td><code>{chunk.energy_rms}</code></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : (
-                <p>Temporal chunking data not available for this recording.</p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: Forensic Acoustic Artifacts */}
+          {/* Signal-derived forensic indicators */}
           {activeTab === 'forensics' && (
             <div className="result-card" style={{ marginBottom: 24 }}>
               <h3>Signal-derived indicators</h3>
@@ -380,12 +256,12 @@ export default function Result() {
             </div>
           )}
 
-          {/* TAB 4: Multi-Model Consensus */}
-          {activeTab === 'consensus' && (
+          {/* Trained classifier output */}
+          {activeTab === 'classifier' && (
             <div className="result-card" style={{ marginBottom: 24 }}>
-              <h3>Experimental model estimates</h3>
+              <h3>Classifier output</h3>
               <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 20 }}>
-                Only the Wav2Vec2 row uses the included trained-model path. Other rows are heuristic estimates; EER and min-tDCF are reference figures and were not measured on this file.
+                This table shows the classifier result for this file. Benchmark metrics are not computed per upload and are not included here.
               </p>
 
               {result.models ? (
@@ -398,8 +274,6 @@ export default function Result() {
                         <th>Confidence</th>
                         <th>Prob Real</th>
                         <th>Prob Fake</th>
-                        <th>Reference EER</th>
-                        <th>Reference min-tDCF</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -414,8 +288,6 @@ export default function Result() {
                           <td><strong>{m.confidence}%</strong></td>
                           <td>{m.prob_real}%</td>
                           <td>{m.prob_fake}%</td>
-                          <td>{m.eer}%</td>
-                          <td>{m.min_tdcf}</td>
                         </tr>
                       ))}
                     </tbody>

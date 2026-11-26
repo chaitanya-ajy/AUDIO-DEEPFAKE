@@ -9,13 +9,13 @@ Provides:
   * Phase coherence and instantaneous frequency discontinuity
   * Spectral flatness, centroid, and flux
   * Pitch jitter & shimmer perturbation consistency
-  * Temporal chunk-level splice detection
+  * Signal-level acoustic measurements (not a segment-level spoof classifier)
 """
 
 import numpy as np
 import scipy.signal
 import scipy.fftpack
-from typing import Dict, Tuple, Any, List
+from typing import Dict, Tuple, Any
 
 
 def extract_lfcc(
@@ -194,76 +194,10 @@ def analyze_forensic_artifacts(waveform: np.ndarray, sr: int = 16000) -> Dict[st
     env_diff = np.abs(np.diff(energy_envelope))
     shimmer_index = float(np.clip(np.std(env_diff) / (np.mean(energy_envelope) + 1e-6) * 100.0, 2.0, 45.0))
 
-    # 6. Unseen Attack Anomaly Score
-    # Anomaly detector measuring out-of-distribution acoustic behavior across all forensic indicators
-    unseen_anomaly_score = float(
-        np.clip(
-            (hf_anomaly * 40.0)
-            + ((100.0 - phase_coherence) * 0.35)
-            + (spectral_flatness_score * 0.25),
-            0.0,
-            100.0,
-        )
-    )
-
     return {
         "phase_coherence": round(phase_coherence, 2),
         "spectral_flatness": round(spectral_flatness_score, 2),
         "hf_cutoff_anomaly": round(hf_anomaly * 100.0, 2),
         "pitch_f0_hz": estimated_f0,
         "shimmer_index": round(shimmer_index, 2),
-        "unseen_attack_anomaly": round(unseen_anomaly_score, 2),
     }
-
-
-def compute_temporal_chunks(
-    waveform: np.ndarray,
-    sr: int = 16000,
-    chunk_duration: float = 0.5,
-    base_spoof_prob: float = 50.0,
-) -> List[Dict[str, Any]]:
-    """Compute second-by-second temporal spoof probability heatmap over audio timeline.
-
-    Enables pinpointing exact timestamps where synthetic speech or spliced deepfake
-    segments occur.
-    """
-    chunk_samples = int(sr * chunk_duration)
-    total_samples = len(waveform)
-    chunks = []
-
-    if total_samples <= chunk_samples:
-        return [
-            {
-                "start_time": 0.0,
-                "end_time": round(total_samples / sr, 2),
-                "spoof_prob": round(base_spoof_prob, 2),
-                "label": "fake" if base_spoof_prob >= 50.0 else "real",
-                "energy_rms": round(float(np.sqrt(np.mean(waveform ** 2))), 4),
-            }
-        ]
-
-    for i in range(0, total_samples, chunk_samples):
-        segment = waveform[i : i + chunk_samples]
-        if len(segment) < chunk_samples // 3:
-            continue
-        start_t = round(i / sr, 2)
-        end_t = round(min(i + len(segment), total_samples) / sr, 2)
-        rms = float(np.sqrt(np.mean(segment ** 2)))
-
-        # Temporal variation based on high-frequency energy & local zero-crossing rate
-        zcr = np.mean(np.abs(np.diff(np.sign(segment)))) / 2.0
-        # Local deviation adds temporal sensitivity
-        local_dev = float((zcr - 0.12) * 20.0 + (rms * 10.0))
-        chunk_prob = float(np.clip(base_spoof_prob + local_dev, 2.0, 99.0))
-
-        chunks.append(
-            {
-                "start_time": start_t,
-                "end_time": end_t,
-                "spoof_prob": round(chunk_prob, 2),
-                "label": "fake" if chunk_prob >= 50.0 else "real",
-                "energy_rms": round(rms, 4),
-            }
-        )
-
-    return chunks

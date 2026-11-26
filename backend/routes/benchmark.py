@@ -1,4 +1,4 @@
-"""FastAPI router for Capstone Benchmarks, O2/O3/O5 Challenge Metrics, and Forensic Evaluation."""
+"""Reference benchmark data and evaluation endpoints for supplied score sets and audio."""
 
 import uuid
 import logging
@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from config import Config
 from ml.feature_extraction import extract_features
 from ml.classifiers import get_evaluator
+from ml.model import ModelUnavailableError
 from ml.benchmark_data import (
     get_o2_model_benchmarks,
     get_o3_generalisation_benchmarks,
@@ -32,19 +33,19 @@ class CustomMetricsRequest(BaseModel):
 
 @benchmark_bp.get("/models")
 def get_model_benchmarks():
-    """O2 Reference benchmark: comparison of baseline vs improved models."""
+    """Return static reference benchmark data; values are not produced by live evaluation."""
     return get_o2_model_benchmarks()
 
 
 @benchmark_bp.get("/generalisation")
 def get_generalisation_benchmarks():
-    """O3 Differentiating contribution: unseen spoofing generalization and degradation."""
+    """Return static reference generalisation data; values are not live model results."""
     return get_o3_generalisation_benchmarks()
 
 
 @benchmark_bp.get("/boundary-stress")
 def get_boundary_stress_benchmarks():
-    """O5 Independent acceptance: challenge metrics, compression, noise, duration stress tests."""
+    """Return static reference stress-test data; values are not live model results."""
     return get_o5_boundary_stress_benchmarks()
 
 
@@ -74,7 +75,7 @@ def calculate_challenge_metrics(body: CustomMetricsRequest):
 
 @benchmark_bp.post("/evaluate-audio")
 async def evaluate_audio_across_models(file: UploadFile = File(...)):
-    """Run full comparative multi-model evaluation and forensic analysis on uploaded audio."""
+    """Evaluate uploaded audio with the available trained classifier and signal analysis."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file selected.")
 
@@ -96,6 +97,8 @@ async def evaluate_audio_across_models(file: UploadFile = File(...)):
         analysis["audio_meta"] = meta
         analysis["file_name"] = file.filename
         return analysis
+    except ModelUnavailableError as exc:
+        raise HTTPException(status_code=503, detail={"error": str(exc)})
     except Exception as exc:
         logger.exception("Model evaluation failed on %s", save_path)
         raise HTTPException(status_code=422, detail=f"Audio evaluation failed: {str(exc)}")

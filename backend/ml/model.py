@@ -6,14 +6,11 @@ To enable real deepfake detection, install PyTorch and download the model:
     huggingface-cli download nii-yamagishilab/wav2vec-large-anti-deepfake \
         --local-dir ml/wav2vec_anti_deepfake
 
-Without the model weights this module returns placeholder results so that
-the API routes (auth, history, settings, etc.) remain fully functional.
+Detection fails with ``ModelUnavailableError`` until the trained weights are
+installed. It never substitutes a random prediction for model inference.
 """
 
 import logging
-import os
-import random
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -53,38 +50,6 @@ def _load_model():
         "Wav2Vec2-anti-deepfake loaded from %s onto %s", WEIGHTS_PATH, device
     )
     return model, device, torch, F
-
-
-# ---------------------------------------------------------------------------
-# Stub model (used when real weights are not available)
-# ---------------------------------------------------------------------------
-
-class _StubResult:
-    """Fake inference result returned when the wav2vec model is not installed."""
-
-    def __init__(self, device=None, torch=None, F=None):
-        self.device = device
-        self.torch = torch
-        self.F = F
-
-    def __call__(self, wav):
-        # Real model: softmax([fake_logit, real_logit])
-        # Stub: random fake/real probability with confidence 45-65%
-        conf = random.uniform(45, 65)
-        # Randomly pick real or fake
-        if random.random() < 0.5:
-            prob_real, prob_fake = conf, 100 - conf
-            prediction = "real"
-        else:
-            prob_real, prob_fake = 100 - conf, conf
-            prediction = "fake"
-        return {
-            "prediction": prediction,
-            "confidence": round(conf, 2),
-            "prob_real": round(prob_real, 2),
-            "prob_fake": round(prob_fake, 2),
-            "prediction_mode": "placeholder",
-        }
 
 
 # ---------------------------------------------------------------------------
@@ -261,47 +226,33 @@ class _AntiDeepfake:
 
 
 # ---------------------------------------------------------------------------
-# Module-level singleton — holds the real model or stub
+# Module-level singleton — holds the loaded real model state
 # ---------------------------------------------------------------------------
 
 _state = None
 
 
 def _get_predictor():
-    """Return the predictor state: ``(model, device, torch, F)`` or ``_StubResult``."""
+    """Return the loaded model state or raise when weights/dependencies are missing."""
     global _state
     if _state is not None:
         return _state
-    try:
-        _state = _load_model()
-        logger.info("Real Wav2Vec2 model loaded and ready")
-        return _state
-    except ModelUnavailableError:
-        logger.warning(
-            "Wav2Vec2 model unavailable — returning stub predictions. "
-            "For real detection, install torch + safetensors and download weights."
-        )
-        _state = _StubResult()
-        return _state
+    _state = _load_model()
+    logger.info("Real Wav2Vec2 model loaded and ready")
+    return _state
 
 
 def predict(waveform: np.ndarray) -> dict:
     """Run deepfake detection on a 16 kHz mono float32 waveform.
 
-    If the real model is available: runs real inference.
-    If the model weights are missing: returns a random stub result.
+    Runs real inference. Raises ``ModelUnavailableError`` if the weights or
+    required inference dependencies are not installed.
 
     Returns:
         dict with ``prediction`` ('real' | 'fake'), ``confidence`` (0-100),
         ``prob_real`` (0-100), ``prob_fake`` (0-100).
     """
     predictor = _get_predictor()
-    if isinstance(predictor, _StubResult):
-        # Stub — torch not needed
-        result = predictor(None)
-        logger.info("Stub prediction: %s (%.1f%%)", result["prediction"], result["confidence"])
-        return result
-
     # Real inference path
     model, device, torch, F = predictor
     if waveform.ndim == 1:

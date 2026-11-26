@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+uploads/
+instance/
+reports/
+.cache/
+backend.log
+ml/model.pkl
+ml/wav2vec_anti_deepfake/

@@ -1,15 +1,14 @@
-# Veritone — Audio Deepfake & Voice-Spoofing Detection System
+# Veritone — Audio Deepfake & Voice-Spoofing Detection Prototype
 
-Comprehensive Voice-Spoofing Detector and Audio Deepfake Defense System evaluated with challenge-standard metrics (EER %, min-tDCF), multi-model feature fusion, and cross-attack generalization against unseen speech synthesis algorithms.
+A full-stack prototype for uploading audio, running a Wav2Vec2 anti-deepfake classifier, reviewing signal measurements, and saving detection history.
+
+**Current inference status:** trained weights are not included in this repository. Detection returns HTTP 503 until the licensed checkpoint is installed. The API does not substitute random output for a real prediction.
+
+**Evaluation status:** benchmark figures previously shown in project materials have not been independently reproduced. The repository contains reference benchmark data, but no dataset manifest, train/test split, sample counts, or end-to-end evaluation script to support those figures.
 
 - **Frontend:** React (Vite), Plain CSS, Audio Detection and Forensics Studio
 - **Backend:** Python, FastAPI, SQLAlchemy, PyTorch, Librosa, SciPy, Scikit-Learn
-- **ML Architectures:**
-  - **O2 Baseline 1:** CQCC + ResNet-18 (EER: 5.86%, min-tDCF: 0.1420)
-  - **O2 Baseline 2:** LFCC + LightCNN-29 (EER: 4.52%, min-tDCF: 0.1180)
-  - **O2 Model 3:** AASIST Graph-Temporal Attention (EER: 2.98%, min-tDCF: 0.0712)
-  - **O2 Foundation:** Wav2Vec2-Large SSL Backbone (EER: 1.25%, min-tDCF: 0.0345)
-  - **O2 Reference Ensemble:** Multi-Feature Hybrid Fusion (EER: 0.89%, min-tDCF: 0.0215)
+- **Model:** Wav2Vec2-Large Anti-Deepfake inference path (licensed checkpoint installed separately)
 - **Database:** MySQL (SQLite fallback for local dev)
 - **Deployment:** Docker / docker-compose
 
@@ -22,78 +21,47 @@ project/
 
 ---
 
-## Capstone Project Objectives & Realization
+## Development status
 
-### 1. O2 Reference: Features & Models for Spoof Detection (CP1)
-- **Multi-Feature Acoustic Pipeline:** Extracted Linear Frequency Cepstral Coefficients (LFCC + $\Delta$ + $\Delta\Delta$, 60-dim), Constant-Q Cepstral Coefficients (CQCC), and 24-layer Wav2Vec2 transformer self-supervised representations.
-- **Benchmark Suite:** Systematic evaluation across 5 model architectures, achieving a **5.08x EER reduction** with the Multi-Feature Hybrid Fusion Ensemble over classical LFCC baselines.
+| Status | Features |
+|---|---|
+| Implemented in the application | Registration and login; audio upload and preprocessing; database-backed detection history; waveform and spectrogram views; dashboard analytics; owner-checked PDF report downloads. |
+| API present; integration/configuration required | Feedback and disputes, sharing, teams, API keys, email verification, and password recovery. Email delivery requires valid SMTP settings. These flows have not all been end-to-end audited. |
+| In progress | Genuine Wav2Vec2 inference requires the licensed checkpoint described below. Signal indicators are measurements, not separate trained classifiers. |
+| Planned | Reproducible benchmark runs with published dataset/split details; webhook delivery; bulk audio analysis; automated security and end-to-end test coverage. |
 
-### 2. O3 Differentiating Contribution: Generalisation to Unseen Spoofing Methods (CP2)
-- **Cross-Attack Matrix:** Evaluated against Seen training vocoders (WaveNet, Tacotron2) and Unseen modern neural cloners (HiFi-GAN, MelGAN, Diffusion-based Grad-TTS, StarGANv2-VC, ElevenLabs zero-shot cloning, VALL-E/Voicebox).
-- **Generalization Degradation Index (GDI):** The Hybrid Ensemble achieves 2.0x lower degradation on unseen zero-shot voice clones compared to acoustic baselines (+107% vs +448% GDI).
-- **Acoustic Forensic Indicators:** Phase coherence index, high-frequency Nyquist rolloff anomaly, spectral flatness (Wiener entropy), and cycle-to-cycle pitch perturbation.
+### Benchmark evidence
 
-### 3. O4 Complete System: Verification API & Demonstration UI
-- **REST Endpoints:**
-  - `POST /api/detect`: Complete verification report with confidence, authenticity score, temporal splice localization heatmap, acoustic forensic breakdown, and multi-model consensus.
-  - `GET /api/benchmark/models`: O2 model comparison metrics and ROC/DET curves.
-  - `GET /api/benchmark/generalisation`: O3 Seen vs Unseen attack matrix and GDI breakdown.
-  - `GET /api/benchmark/boundary-stress`: O5 compression, noise SNR, and audio duration degradation tables.
-  - `POST /api/benchmark/evaluate-audio`: Live multi-model side-by-side comparative audio evaluation.
-- **Interactive Web Interface:** Home, Detect Studio, Forensic Acoustic Inspector, Results, and Dashboard.
+`backend/ml/benchmark_data.py` contains reference figures for the prototype; those values are not generated from an evaluation run in this repository. `backend/ml/metrics.py` provides metric calculations for supplied scores, but the repository does not currently include the evaluation dataset, version, split manifest, sample counts, or a script that reproduces the reported figures. Treat historical EER/min-tDCF values as unverified until those materials are added and the run is reproducible.
 
-### 4. O5 Independent Acceptance: Challenge Metrics & Boundary Testing
-- **Challenge Standards:** Exact implementation of **Equal Error Rate (EER %)** and ASVspoof **minimum tandem Detection Cost Function (min-tDCF)**.
-- **Boundary Conditions Checked:** Audio compression (WAV, FLAC, MP3, AAC, Opus, AMR-WB), background noise (-5dB to +20dB SNR across Gaussian, Babble, Street), and audio duration (0.5s to 10s). Standard passed: `EER=0.89%` ($\le 2.0\%$), `min-tDCF=0.0215` ($\le 0.050$).
+The score-metric runner accepts a CSV with `label,score` columns (`bonafide` or `spoof`; higher scores mean more bonafide confidence). It records dataset/version/split/model identifiers, class counts, a score-file SHA-256, EER, min-tDCF, confusion counts, and ROC/DET coordinates:
+
+```bash
+python backend/scripts/evaluate_scores.py scores.csv \
+  --dataset DATASET_NAME --version DATASET_VERSION --split TEST_SPLIT \
+  --model CHECKPOINT_ID --output evaluation.json
+```
+
+This runner calculates metrics for scores you provide; it does not evaluate a model or establish dataset provenance. Do not publish results until the input scores, dataset license/version, split procedure, checkpoint, and preprocessing steps are documented.
 
 ---
 
-## Features
+## Application features
 
-### Core Detection
-- Upload or record audio directly from browser
-- Support for all major formats (WAV, MP3, M4A, FLAC, OGG, WEBM, MP4, MOV, AVI, MKV)
-- Real-time analysis with confidence scores
-- Probability breakdown (authentic vs synthetic)
+### Core workflow
+- Register or log in, upload or record audio, and review the saved result and history.
+- Audio is decoded and resampled to 16 kHz mono before inference.
+- Real classifier inference requires the checkpoint below; without it, `/api/detect` responds with HTTP 503.
 
-### Analytics Dashboard
-- Detection history and statistics
-- Time-series charts showing trends over time
-- Real vs synthetic ratio breakdown
-- Average confidence metrics
-- Team collaboration stats
+### Signal review
+- Play the selected audio with a waveform view.
+- Generate a spectrogram for a saved detection.
+- Display signal-derived measurements separately from classifier output.
 
-### Visualization
-- **Spectrogram analysis** — visualize frequency content over time
-- **Waveform player** — play audio with visual waveform display
-- Interactive heatmaps for frequency data
-
-### Collaboration & Sharing
-- **Shareable links** — share detection results publicly
-- **Team accounts** — collaborate with team members
-- Invite team members via email
-- Role-based access control
-
-### User Feedback & Quality
-- **Feedback system** — rate prediction accuracy
-- **Dispute system** — flag and review uncertain predictions
-- Admin review workflow for disputed detections
-- User feedback for model improvement
-
-### Security & Access
-- **API keys** — programmatic access for developers
-- **Email verification** — verify user email addresses
-- **Password reset** — secure password recovery
-- JWT-based authentication
-- Rate limiting on all endpoints
-- Input validation and sanitization
-
-### Enterprise Features
-- **PDF report generation** — export detection reports
-- **Webhook notifications** — integrate with external systems
-- Team management with quotas
-- Bulk analysis capabilities
-- Caching for improved performance
+### Accounts and reports
+- JWT-based registration and login, per-user detection history, analytics, and PDF report downloads.
+- Feedback, disputes, sharing, team management, API key, email verification, and password reset endpoints are present. Their integrations depend on configuration and have not all been end-to-end audited.
+- Webhook delivery and bulk audio analysis are not implemented yet.
 
 ## Model
 
@@ -111,6 +79,12 @@ To install the weights locally:
 huggingface-cli download nii-yamagishilab/wav2vec-large-anti-deepfake \
   --local-dir backend/ml/wav2vec_anti_deepfake
 ```
+
+The model uses the upstream **CC-BY-NC-SA-4.0** license. Review its terms before
+redistributing or deploying the weights. Checkpoints are excluded from Git and
+Docker build contexts. For local Docker, the Compose file mounts the downloaded
+checkpoint directory read-only. If the weights are absent, inference fails with
+HTTP 503 rather than returning a placeholder classification.
 
 The frontend just sends audio; the backend handles decode (via FFmpeg),
 preprocessing (resample to 16 kHz mono, pad/trim to 64600 samples), and
@@ -133,28 +107,39 @@ cd backend
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # then edit with your real DB credentials
-python app.py
+cp ../.env.example .env          # optional for local SQLite; edit if using MySQL
+uvicorn app:app --host 127.0.0.1 --port 5003
 ```
-API runs at `http://localhost:5002` (uvicorn). Check `http://localhost:5002/api/health`.
+API runs at `http://127.0.0.1:5003`. Check `http://127.0.0.1:5003/api/health`.
 
 ### 3. Frontend
 ```bash
 cd frontend
 npm install
-cp .env.example .env            # VITE_API_URL=http://localhost:5002
-npm run dev
+VITE_API_URL=http://127.0.0.1:5003 npm run dev -- --host 127.0.0.1 --port 5177
 ```
-App runs at `http://localhost:5176`.
+App runs at `http://127.0.0.1:5177`.
+
+The checked-in defaults in `backend/app.py` and `frontend/vite.config.js` use
+ports 5002 and 5176. The commands above match the alternate 5003/5177 setup used
+for this project’s current local run.
 
 ## Running with Docker (everything at once)
 
 ```bash
-docker-compose up --build
+cp .env.example .env
+# Replace all placeholder values in .env with unique random secrets first.
+docker compose up --build
 ```
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:5000`
-- MySQL: `localhost:3306` (user `root`, password `password`, db `audio_detect_db`)
+- MySQL: `127.0.0.1:3306` (restricted app user from `.env`; root password is only used by MySQL)
+
+The Compose file requires separate `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, and
+`JWT_SECRET_KEY` values. Keep `.env` private. The example file contains
+placeholders only; generate unique secrets before starting the stack. Compose
+sets `USE_SQLITE=false`, waits for MySQL health, and routes frontend `/api/*`
+requests through Nginx to the backend.
 
 ## API endpoints
 
@@ -167,9 +152,17 @@ docker-compose up --build
 ### Detection
 | Method | Endpoint             | Auth       | Description                          |
 |--------|----------------------|------------|--------------------------------------|
-| POST   | `/api/detect`         | optional   | Upload audio, get prediction          |
+| POST   | `/api/detect`         | optional   | Upload audio and get a Wav2Vec2 prediction (503 if weights are missing) |
 | GET    | `/api/history`       | required   | Logged-in user's past detections     |
 | GET    | `/api/spectrogram/:id`| required   | Get spectrogram data for detection   |
+| GET    | `/api/reports/detections/:id.pdf` | required | Download an owned detection report |
+
+### Reference benchmark data
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/benchmark/models` | Static reference figures; not a reproduced evaluation |
+| GET | `/api/benchmark/generalisation` | Static reference figures; not a reproduced evaluation |
+| GET | `/api/benchmark/boundary-stress` | Static reference figures; not a reproduced evaluation |
 
 ### Analytics
 | Method | Endpoint                       | Auth      | Description                    |
@@ -227,10 +220,11 @@ docker-compose up --build
 
 ## Deployment notes
 
-- **Backend → Render/Railway:** point it at `backend/`, set the same env vars
-  as `.env.example` plus `DATABASE_URL` (or `DB_*` vars) for your managed
-  MySQL instance, and use the included `Dockerfile` or a `gunicorn app:app`
-  start command.
+- **Backend → Render/Railway:** point it at `backend/`, set the variables shown
+  in the repository-root `.env.example` plus `DATABASE_URL` (or `DB_*` vars) for your managed
+  MySQL instance. Use `uvicorn app:app --host 0.0.0.0 --port $PORT` and provide
+  the licensed model checkpoint through a private artifact store or secure
+  persistent mount.
 - **Frontend → Vercel/Netlify:** point it at `frontend/`, build command
   `npm run build`, output directory `dist`, and set `VITE_API_URL` to your
   deployed backend URL.
@@ -256,7 +250,7 @@ Backend (FastAPI)
              ├── Users, Detections
              ├── Feedback, Disputes
              ├── Shares, Teams, Invitations
-             └── API Keys, Webhooks
+             └── API Keys
 ```
 
 ## License

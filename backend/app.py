@@ -30,7 +30,7 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Veritone Audio Deepfake & Voice-Spoofing Detection API",
-    description="Comprehensive verification API, benchmark models, unseen attack generalization evaluation, and challenge metrics (EER, min-tDCF)",
+    description="Audio upload, Wav2Vec2 inference, and signal inspection API. Inference requires the licensed model checkpoint; benchmark endpoints return reference data.",
     version="2.1.0",
 )
 
