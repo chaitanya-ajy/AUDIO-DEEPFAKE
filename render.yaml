@@ -38,7 +38,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
-        value: "https://audio-deepfake-frontend.onrender.com"
+        value: "https://audio-deepfake-frontend.onrender.com,https://audio-deepfake-theta.vercel.app"
       - key: FLASK_ENV
         value: production
 
@@ -65,4 +65,4 @@ services:
         destination: /index.html
 
 # Note: For static frontend, API calls need CORS enabled on backend
-# Update backend/config.py or app.py to allow your Render frontend URL
+# Update CORS_ORIGINS if the frontend uses another production domain.
