@@ -126,7 +126,7 @@ export async function downloadDetectionReport(detectionId) {
   const objectUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = objectUrl
-  link.download = `detection-${detectionId}.pdf`
+  link.download = `TRUEVOICE-detection-${detectionId}.pdf`
   document.body.appendChild(link)
   link.click()
   link.remove()

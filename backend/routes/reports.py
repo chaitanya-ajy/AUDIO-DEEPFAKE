@@ -36,5 +36,11 @@ def download_detection_report(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="detection-{detection.id}.pdf"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="TRUEVOICE-detection-{detection.id}.pdf"',
+            # Reports are generated on demand; prevent an old branded PDF from
+            # being reused by a browser or intermediary cache.
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
     )
